@@ -433,3 +433,41 @@ These trade-offs are intentional given the 2-3 hour time constraint. Production-
 - Integration & Testing: ~30 minutes
 - Documentation: ~30 minutes
 - **Total: ~3.25 hours** (within 2-3 hour target with buffer)
+
+---
+
+## Session 7 - Bug Fix: Tailwind CSS PostCSS Integration
+
+### Issue Encountered
+Frontend failed to start with error:
+```
+[postcss] It looks like you're trying to use `tailwindcss` directly as a PostCSS plugin.
+The PostCSS plugin has moved to a separate package, so to continue using Tailwind CSS
+with PostCSS you'll need to install `@tailwindcss/postcss` and update your PostCSS configuration.
+```
+
+### Root Cause
+Tailwind CSS v4 changed its PostCSS integration. The old way of using `tailwindcss` directly as a PostCSS plugin is no longer supported. The PostCSS plugin has been moved to a separate package `@tailwindcss/postcss`.
+
+### Resolution
+1. Installed the new PostCSS plugin: `npm install -D @tailwindcss/postcss`
+2. Updated `postcss.config.js` to use the new plugin:
+   ```js
+   export default {
+     plugins: {
+       '@tailwindcss/postcss': {},
+     },
+   }
+   ```
+
+### Outcome
+Frontend server now starts successfully on http://localhost:5173
+
+### AI Interaction
+- **What AI did**: Initially installed standard Tailwind CSS with PostCSS (old pattern)
+- **What I did**: Researched the error message, identified the Tailwind v4 change, installed the correct package, updated configuration
+- **Lesson learned**: Tailwind CSS v4 has breaking changes in PostCSS integration - need to check latest documentation for new projects
+
+### Time Tracking
+- Bug fix: ~10 minutes
+- Total time: ~3.5 hours
