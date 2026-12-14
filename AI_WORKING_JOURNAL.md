@@ -471,3 +471,43 @@ Frontend server now starts successfully on http://localhost:5173
 ### Time Tracking
 - Bug fix: ~10 minutes
 - Total time: ~3.5 hours
+
+---
+
+## Session 8 - Bug Fix: Naming Conflict in CreateClaim Component
+
+### Issue Encountered
+Frontend displayed a blank page with console error:
+```
+SyntaxError: Identifier 'CreateClaim' has already been declared
+```
+
+### Root Cause
+In `CreateClaim.tsx`, there was a naming conflict:
+- Line 4: `import { CreateClaim, CreateClaimant } from '../services/api'` (CreateClaim is an interface)
+- Line 6: `const CreateClaim: React.FC = () => {` (CreateClaim is a component name)
+
+JavaScript/TypeScript doesn't allow the same identifier to be declared twice in the same scope.
+
+### Resolution
+1. Renamed the component from `CreateClaim` to `CreateClaimForm`
+2. Updated the import to use alias: `import { CreateClaim as CreateClaimDto, CreateClaimant }`
+3. Updated the type reference in useState: `useState<CreateClaimDto>`
+4. Updated the export statement
+5. Updated the route in App.tsx to use `CreateClaimForm`
+6. Added Error Boundary component to catch and display future errors gracefully
+
+### Additional Fix
+Disabled HTTPS redirection in backend (`Program.cs`) to avoid local development issues with port detection.
+
+### Outcome
+Frontend now renders correctly with Claims Dashboard visible
+
+### AI Interaction
+- **What AI did**: Created component with same name as imported interface - common oversight
+- **What I did**: Identified the naming conflict from error message, renamed component to avoid collision, added error boundary for better debugging
+- **Lesson learned**: Always use descriptive names for components to avoid conflicts with imported types/interfaces
+
+### Time Tracking
+- Bug fix: ~15 minutes
+- Total time: ~3.75 hours

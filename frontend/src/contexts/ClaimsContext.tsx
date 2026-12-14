@@ -28,7 +28,9 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     try {
       setLoading(true);
       setError(null);
+      console.log('Fetching claims with params:', params);
       const data = await claimsApi.getAll(params);
+      console.log('Claims fetched successfully:', data);
       setClaims(data);
     } catch (err) {
       setError('Failed to fetch claims');

@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useClaims } from '../contexts/ClaimsContext';
-import { CreateClaim, CreateClaimant } from '../services/api';
+import { CreateClaim as CreateClaimDto, CreateClaimant } from '../services/api';
 
-const CreateClaim: React.FC = () => {
+const CreateClaimForm: React.FC = () => {
   const navigate = useNavigate();
   const { policies, fetchPolicies, createClaim } = useClaims();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [formData, setFormData] = useState<CreateClaim>({
+  const [formData, setFormData] = useState<CreateClaimDto>({
     policyId: 0,
     type: 'Motor',
     incidentDate: new Date().toISOString().split('T')[0],
@@ -300,4 +300,4 @@ const CreateClaim: React.FC = () => {
   );
 };
 
-export default CreateClaim;
+export default CreateClaimForm;
