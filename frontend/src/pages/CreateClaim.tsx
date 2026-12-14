@@ -1,7 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useClaims } from '../contexts/ClaimsContext';
-import { CreateClaim as CreateClaimDto, CreateClaimant } from '../services/api';
+
+interface CreateClaimDto {
+  policyId: number;
+  type: string;
+  incidentDate: string;
+  description: string;
+  estimatedLoss: number;
+  assignedTo: string;
+  claimants?: CreateClaimantDto[];
+}
+
+interface CreateClaimantDto {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  role: string;
+  address: string;
+}
 
 const CreateClaimForm: React.FC = () => {
   const navigate = useNavigate();

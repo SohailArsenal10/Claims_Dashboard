@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useClaims } from '../contexts/ClaimsContext';
-import { Claim, UpdateClaim } from '../services/api';
+
+interface UpdateClaim {
+  status?: string;
+  description?: string;
+  estimatedLoss?: number;
+  reservedAmount?: number;
+  assignedTo?: string;
+}
 
 const ClaimDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();

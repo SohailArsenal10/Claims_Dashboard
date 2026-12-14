@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useClaims } from '../contexts/ClaimsContext';
-import { Claim } from '../services/api';
 
 const ClaimsDashboard: React.FC = () => {
   const { claims, loading, error, fetchClaims, deleteClaim } = useClaims();

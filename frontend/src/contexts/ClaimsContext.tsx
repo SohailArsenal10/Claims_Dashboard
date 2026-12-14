@@ -1,5 +1,85 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { claimsApi, policiesApi, Claim, Policy, CreateClaim, UpdateClaim, CreatePolicy, UpdatePolicy } from '../services/api';
+import { claimsApi, policiesApi } from '../services/api';
+
+// Inline types to avoid Vite module caching issues
+interface Claim {
+  id: number;
+  claimNumber: string;
+  policyId: number;
+  policyNumber: string;
+  policyHolderName: string;
+  status: string;
+  type: string;
+  incidentDate: string;
+  reportedDate: string;
+  description: string;
+  estimatedLoss: number;
+  reservedAmount?: number;
+  assignedTo: string;
+  createdAt: string;
+  updatedAt: string;
+  claimantCount: number;
+  documentCount: number;
+}
+
+interface Policy {
+  id: number;
+  policyNumber: string;
+  policyHolderName: string;
+  type: string;
+  effectiveDate: string;
+  expirationDate: string;
+  coverageLimit: number;
+  market: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  claimCount: number;
+}
+
+interface CreateClaim {
+  policyId: number;
+  type: string;
+  incidentDate: string;
+  description: string;
+  estimatedLoss: number;
+  assignedTo: string;
+  claimants?: CreateClaimant[];
+}
+
+interface UpdateClaim {
+  status?: string;
+  description?: string;
+  estimatedLoss?: number;
+  reservedAmount?: number;
+  assignedTo?: string;
+}
+
+interface CreateClaimant {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  role: string;
+  address: string;
+}
+
+interface CreatePolicy {
+  policyNumber: string;
+  policyHolderName: string;
+  type: string;
+  effectiveDate: string;
+  expirationDate: string;
+  coverageLimit: number;
+  market: string;
+}
+
+interface UpdatePolicy {
+  policyHolderName?: string;
+  expirationDate?: string;
+  coverageLimit?: number;
+  isActive?: boolean;
+}
 
 interface ClaimsContextType {
   claims: Claim[];
@@ -29,12 +109,14 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       setLoading(true);
       setError(null);
       console.log('Fetching claims with params:', params);
+      console.log('API URL:', 'http://localhost:5296/api/claims');
       const data = await claimsApi.getAll(params);
       console.log('Claims fetched successfully:', data);
       setClaims(data);
     } catch (err) {
       setError('Failed to fetch claims');
       console.error('Error fetching claims:', err);
+      console.error('Error details:', JSON.stringify(err, null, 2));
     } finally {
       setLoading(false);
     }
