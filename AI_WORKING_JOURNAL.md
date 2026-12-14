@@ -1,0 +1,279 @@
+# AI Working Journal - Claims Workbench Assessment
+
+**Assessment**: Chubb Engineering Center of Innovation (CECI) - Fullstack Developer
+**Scenario**: ProtectYou Insurance - Claims Workbench
+**Date**: 2025-12-15
+**Technology Stack**: .NET 8 (ASP.NET Core Web API) + React (Vite) + SQLite
+
+---
+
+## Session 1 - Initial Discussion & Architecture Decisions
+
+### Context Provided
+- User mentioned "Fulfillment Digital Hub Overview and Architecture" session where REST APIs are used for OOELandscape (not GraphQL)
+- This is a take-home assessment, separate from FDH work
+- Assessment document uploaded in misc folder and converted to document.txt
+
+### User Requirements
+1. Two branches needed:
+   - `main`: Generic implementation (best practices, clean architecture)
+   - `fulfillment-workbench`: Alternative approach based on existing FWB patterns
+2. Focus on generic implementation first, then fulfillment-workbench branch
+3. Parallel AI Working Journal reviewed at each step
+4. Walkthrough presentation at the end
+5. Use .NET/React architecture
+
+### Clarifying Questions Asked
+1. **Experience level**: User responded "intermediate" with .NET and React
+2. **Database preference**: User asked for recommendation for local dev (no active DB available)
+3. **Time availability**: User has until tomorrow to submit
+4. **Starting point**: Start completely fresh with incremental development
+5. **Scope**: Minimal workbench initially, then consider new features
+
+### Architecture Decisions Made
+
+#### Backend Choice: Monolithic .NET Web API
+**Rationale**:
+- Single domain (insurance claims) - no need for service boundaries
+- Simpler for local execution (assessment team needs to run locally)
+- Time constraints (2-3 hours target) - microservices add unnecessary complexity
+- Well-structured monolith can be split later if needed (modular monolith pattern)
+- Demonstrates good judgment in technical decision-making
+
+#### Frontend Choice: React with Vite (not Create React App)
+**Rationale**:
+- Vite is modern, actively maintained (CRA is deprecated/legacy)
+- Better performance (10-100x faster dev server with esbuild)
+- First-class TypeScript support out of the box
+- Simpler configuration vs CRA's hidden webpack config
+- Shows current knowledge of React ecosystem best practices
+- Better build output with tree-shaking and smaller bundles
+
+#### Database Choice: SQLite
+**Rationale**:
+- No server installation needed (perfect for local dev)
+- Single file database (claims.db) - easy to copy/run
+- Works great with Entity Framework Core
+- Assessment team can just clone repo and run - no infrastructure setup
+- Ideal for assessment scenarios
+
+#### Frontend Architecture Decision: NOT using FWB pattern
+**Analysis of FWB_External/FWB_MFE**:
+- Uses Luigi Client (micro-frontend shell framework)
+- Requires Dell Design System (@dds/react) with Artifactory access
+- Requires FWB shell to be running locally
+- Over-engineered for standalone assessment
+
+**Why not suitable**:
+- Assessment team would need entire FWB infrastructure
+- Micro-frontend architecture is overkill for single-domain workbench
+- External dependencies (Artifactory, proxy configuration) create barriers
+- Assessment asks for simple fullstack app that runs locally
+
+**Chosen approach**:
+- React + Vite + TypeScript
+- React Router for routing
+- Context API for state management (simpler than Redux for this scope)
+- Tailwind CSS for styling (no external design system dependency)
+- Axios for API calls
+
+### Technology Stack Summary
+- **Backend**: ASP.NET Core Web API (.NET 8)
+- **ORM**: Entity Framework Core
+- **Database**: SQLite
+- **Frontend**: React 18 with Vite
+- **Language**: TypeScript
+- **Routing**: React Router
+- **State Management**: React Context API
+- **Styling**: Tailwind CSS
+- **HTTP Client**: Axios
+
+### Domain Entities Identified
+Based on assessment guiding questions:
+- Claim (core entity)
+- Claimant
+- Policy
+- Event (claim events, status changes)
+- Document (attachments)
+
+### Next Steps
+1. Create project structure
+2. Initialize Git repository
+3. Set up backend with .NET Web API
+4. Implement domain models
+5. Set up frontend with Vite
+6. Build core UI screens
+7. Integrate and test
+8. Create README
+9. Prepare walkthrough
+
+---
+
+## Session 2 - Implementation Start
+
+### Actions Taken
+- Created project directory: `C:\CodeRepo\UI\claims-workbench`
+- Initialized AI Working Journal to capture all interactions
+- Ready to begin implementation
+
+### Time Tracking
+- Planning & Discussion: ~30 minutes
+- Implementation: Starting now
+
+---
+
+## Session 3 - Backend Implementation
+
+### Actions Taken
+
+#### Project Setup
+- Created .NET Web API project using `dotnet new webapi`
+- Added Entity Framework Core SQLite package (version 10.0.0 for .NET 10 compatibility)
+- Added Entity Framework Core Design package for migrations
+- Configured SQLite connection string in appsettings.json
+
+#### Domain Models Created
+- **Claim.cs**: Core claim entity with status, type, financial information
+- **Policy.cs**: Insurance policy with coverage details and market information
+- **Claimant.cs**: People involved in claims (policy holder, driver, witness, etc.)
+- **ClaimEvent.cs**: Audit trail for claim status changes and events
+- **Document.cs**: Document attachments for claims
+
+#### Database Context
+- Created ClaimsDbContext with Entity Framework
+- Configured all entities with proper relationships
+- Set up indexes (unique claim numbers, policy numbers)
+- Configured cascade deletes for child entities
+- Database auto-creates on application startup
+
+#### API Controllers
+- **ClaimsController**: Full CRUD operations for claims
+  - GET /api/claims with filtering (status, assignedTo, policyId)
+  - GET /api/claims/{id} for single claim
+  - POST /api/claims to create new claims
+  - PUT /api/claims/{id} to update claims
+  - DELETE /api/claims/{id} to delete claims
+  - Auto-generates claim numbers (CLM-YYYYMMDD-XXXX)
+  - Auto-creates claim events on status changes
+
+- **PoliciesController**: Full CRUD operations for policies
+  - GET /api/policies with filtering (market, isActive)
+  - GET /api/policies/{id} for single policy
+  - POST /api/policies to create new policies
+  - PUT /api/policies/{id} to update policies
+  - DELETE /api/policies/{id} with validation (cannot delete if claims exist)
+
+#### DTOs (Data Transfer Objects)
+- **ClaimDto.cs**: Request/response models for claims API
+- **PolicyDto.cs**: Request/response models for policies API
+
+#### Configuration
+- Updated Program.cs to:
+  - Add Entity Framework DbContext
+  - Configure CORS for frontend (localhost:5173, localhost:3000)
+  - Add API controllers
+  - Auto-create database on startup
+  - Configure OpenAPI/Swagger for API documentation
+
+#### Build Verification
+- Backend builds successfully with `dotnet build`
+- Database tables created successfully on first run:
+  - Policies
+  - Claims
+  - Claimants
+  - ClaimEvents
+  - Documents
+- Server runs on http://localhost:5296
+
+### Issues Encountered
+- Initial EF Core package version 11.0.1 was incompatible with .NET 10
+- **Resolution**: Downgraded to EF Core 10.0.0 which is compatible with .NET 10
+- Vulnerability warnings in transitive dependencies (SQLitePCLRaw, System.Security.Cryptography.Pkcs)
+- **Decision**: Noted but not blocking for assessment context (transitive dependencies, not in our direct control)
+
+### Time Tracking
+- Backend implementation: ~45 minutes
+- Total time so far: ~75 minutes
+
+---
+
+## Session 4 - Frontend Implementation
+
+### Actions Taken
+
+#### Project Setup
+- Created React + TypeScript project using Vite (`npm create vite@latest`)
+- Installed dependencies: react-router-dom, axios
+- Installed Tailwind CSS and configured it
+- Updated index.css to use Tailwind directives
+
+#### API Client (services/api.ts)
+- Created axios instance with base URL (http://localhost:5296/api)
+- Defined TypeScript interfaces for all API models
+- Implemented claimsApi with CRUD methods
+- Implemented policiesApi with CRUD methods
+
+#### State Management (contexts/ClaimsContext.tsx)
+- Created ClaimsContext using React Context API
+- Implemented state for claims, policies, loading, error
+- Provided methods:
+  - fetchClaims, fetchPolicies (with filtering)
+  - createClaim, updateClaim, deleteClaim
+  - createPolicy, updatePolicy, deletePolicy
+- Auto-updates local state on successful operations
+
+#### UI Components
+
+**ClaimsDashboard.tsx**:
+- Table view of all claims with filtering
+- Filter by status and assigned to
+- Color-coded status badges
+- View and Delete actions
+- "New Claim" button
+- Empty state handling
+
+**ClaimDetail.tsx**:
+- Detailed view of single claim
+- Edit mode for updating claim information
+- Sections: Claim Information, Financial Information, Policy Information, Statistics, Timestamps
+- Status dropdown with color coding
+- Financial fields (estimated loss, reserved amount)
+- Claimant and document counts
+- Back navigation
+
+**CreateClaim.tsx**:
+- Form to create new claims
+- Policy selection dropdown (filters active policies)
+- Claim type selection
+- Incident date picker
+- Estimated loss input
+- Description textarea
+- Assigned to field
+- Claimants section with add/remove functionality
+- Claimant role selection (PolicyHolder, Driver, Passenger, ThirdParty, Witness)
+- Form validation
+
+#### Routing Setup (App.tsx)
+- Configured React Router with BrowserRouter
+- Routes:
+  - / → ClaimsDashboard
+  - /claims/:id → ClaimDetail
+  - /claims/new → CreateClaim
+- Wrapped with ClaimsProvider for state management
+
+### Design Decisions
+- Used Context API instead of Redux for simpler state management (appropriate for this scope)
+- Tailwind CSS for rapid UI development without external design system dependencies
+- Client-side filtering for claims dashboard (could be moved to server for scalability)
+- Inline editing for claim details (could be separate modal for better UX)
+
+### Next Steps
+- Test frontend-backend integration
+- Create seed data for testing
+- Create README with run instructions
+- Commit to Git with meaningful messages
+- Prepare walkthrough presentation
+
+### Time Tracking
+- Frontend implementation: ~60 minutes
+- Total time so far: ~135 minutes

@@ -1,0 +1,219 @@
+using ClaimsWorkbench.Api.Models;
+
+namespace ClaimsWorkbench.Api.Data;
+
+public static class DbSeeder
+{
+    public static void Seed(ClaimsDbContext context)
+    {
+        // Check if data already exists
+        if (context.Policies.Any())
+        {
+            return; // Database already seeded
+        }
+
+        // Seed Policies
+        var policies = new List<Policy>
+        {
+            new Policy
+            {
+                PolicyNumber = "POL-2024-001",
+                PolicyHolderName = "John Smith",
+                Type = PolicyType.Motor,
+                EffectiveDate = new DateTime(2024, 1, 1),
+                ExpirationDate = new DateTime(2024, 12, 31),
+                CoverageLimit = 50000,
+                Market = "US",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            },
+            new Policy
+            {
+                PolicyNumber = "POL-2024-002",
+                PolicyHolderName = "Jane Doe",
+                Type = PolicyType.Property,
+                EffectiveDate = new DateTime(2024, 1, 1),
+                ExpirationDate = new DateTime(2024, 12, 31),
+                CoverageLimit = 100000,
+                Market = "UK",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            },
+            new Policy
+            {
+                PolicyNumber = "POL-2024-003",
+                PolicyHolderName = "Robert Johnson",
+                Type = PolicyType.Motor,
+                EffectiveDate = new DateTime(2024, 3, 1),
+                ExpirationDate = new DateTime(2025, 2, 28),
+                CoverageLimit = 75000,
+                Market = "CA",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            }
+        };
+
+        context.Policies.AddRange(policies);
+        context.SaveChanges();
+
+        // Seed Claims
+        var claims = new List<Claim>
+        {
+            new Claim
+            {
+                ClaimNumber = "CLM-20241215-1234",
+                PolicyId = 1,
+                Status = ClaimStatus.UnderReview,
+                Type = ClaimType.Motor,
+                IncidentDate = new DateTime(2024, 12, 10),
+                ReportedDate = new DateTime(2024, 12, 11),
+                Description = "Rear-end collision at intersection. Vehicle damage to front bumper and hood.",
+                EstimatedLoss = 3500,
+                ReservedAmount = 3500,
+                AssignedTo = "Sarah Connor",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+                Claimants = new List<Claimant>
+                {
+                    new Claimant
+                    {
+                        FirstName = "John",
+                        LastName = "Smith",
+                        Email = "john.smith@email.com",
+                        Phone = "555-0101",
+                        Role = ClaimantRole.PolicyHolder,
+                        Address = "123 Main St, City, State 12345",
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    }
+                },
+                Events = new List<ClaimEvent>
+                {
+                    new ClaimEvent
+                    {
+                        Type = EventType.ClaimSubmitted,
+                        Description = "Claim submitted",
+                        CreatedBy = "Sarah Connor",
+                        CreatedAt = DateTime.UtcNow
+                    },
+                    new ClaimEvent
+                    {
+                        Type = EventType.StatusChanged,
+                        Description = "Status changed from Submitted to UnderReview",
+                        CreatedBy = "Sarah Connor",
+                        CreatedAt = DateTime.UtcNow
+                    }
+                }
+            },
+            new Claim
+            {
+                ClaimNumber = "CLM-20241214-5678",
+                PolicyId = 2,
+                Status = ClaimStatus.Investigation,
+                Type = ClaimType.Property,
+                IncidentDate = new DateTime(2024, 12, 8),
+                ReportedDate = new DateTime(2024, 12, 9),
+                Description = "Water damage from burst pipe in kitchen. Flooring and cabinets affected.",
+                EstimatedLoss = 12000,
+                ReservedAmount = 10000,
+                AssignedTo = "Mike Ross",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+                Claimants = new List<Claimant>
+                {
+                    new Claimant
+                    {
+                        FirstName = "Jane",
+                        LastName = "Doe",
+                        Email = "jane.doe@email.com",
+                        Phone = "555-0102",
+                        Role = ClaimantRole.PolicyHolder,
+                        Address = "456 Oak Ave, Town, State 67890",
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    }
+                },
+                Events = new List<ClaimEvent>
+                {
+                    new ClaimEvent
+                    {
+                        Type = EventType.ClaimSubmitted,
+                        Description = "Claim submitted",
+                        CreatedBy = "Mike Ross",
+                        CreatedAt = DateTime.UtcNow
+                    },
+                    new ClaimEvent
+                    {
+                        Type = EventType.InvestigationStarted,
+                        Description = "Investigation started",
+                        CreatedBy = "Mike Ross",
+                        CreatedAt = DateTime.UtcNow
+                    }
+                }
+            },
+            new Claim
+            {
+                ClaimNumber = "CLM-20241213-9012",
+                PolicyId = 3,
+                Status = ClaimStatus.Approved,
+                Type = ClaimType.Motor,
+                IncidentDate = new DateTime(2024, 12, 5),
+                ReportedDate = new DateTime(2024, 12, 6),
+                Description = "Side-swipe collision in parking lot. Driver side door and mirror damaged.",
+                EstimatedLoss = 2500,
+                ReservedAmount = 2500,
+                AssignedTo = "Sarah Connor",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+                Claimants = new List<Claimant>
+                {
+                    new Claimant
+                    {
+                        FirstName = "Robert",
+                        LastName = "Johnson",
+                        Email = "robert.johnson@email.com",
+                        Phone = "555-0103",
+                        Role = ClaimantRole.PolicyHolder,
+                        Address = "789 Pine Rd, Village, State 13579",
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    },
+                    new Claimant
+                    {
+                        FirstName = "Mary",
+                        LastName = "Williams",
+                        Email = "mary.williams@email.com",
+                        Phone = "555-0104",
+                        Role = ClaimantRole.Witness,
+                        Address = "321 Elm St, Hamlet, State 24680",
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    }
+                },
+                Events = new List<ClaimEvent>
+                {
+                    new ClaimEvent
+                    {
+                        Type = EventType.ClaimSubmitted,
+                        Description = "Claim submitted",
+                        CreatedBy = "Sarah Connor",
+                        CreatedAt = DateTime.UtcNow
+                    },
+                    new ClaimEvent
+                    {
+                        Type = EventType.Approved,
+                        Description = "Claim approved",
+                        CreatedBy = "Sarah Connor",
+                        CreatedAt = DateTime.UtcNow
+                    }
+                }
+            }
+        };
+
+        context.Claims.AddRange(claims);
+        context.SaveChanges();
+    }
+}

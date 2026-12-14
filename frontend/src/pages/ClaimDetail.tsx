@@ -1,0 +1,276 @@
+import React, { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useClaims } from '../contexts/ClaimsContext';
+import { Claim, UpdateClaim } from '../services/api';
+
+const ClaimDetail: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { claims, updateClaim, loading, error } = useClaims();
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState<UpdateClaim>({});
+
+  const claim = claims.find((c) => c.id === parseInt(id || '0'));
+
+  useEffect(() => {
+    if (!claim && id) {
+      // If claim not in context, we could fetch it individually
+      // For now, we'll rely on the context having loaded it
+    }
+  }, [id, claim]);
+
+  const handleEdit = () => {
+    setEditForm({
+      status: claim?.status,
+      description: claim?.description,
+      estimatedLoss: claim?.estimatedLoss,
+      reservedAmount: claim?.reservedAmount,
+      assignedTo: claim?.assignedTo,
+    });
+    setIsEditing(true);
+  };
+
+  const handleSave = async () => {
+    if (!claim) return;
+    try {
+      await updateClaim(claim.id, editForm);
+      setIsEditing(false);
+    } catch (err) {
+      console.error('Failed to update claim:', err);
+    }
+  };
+
+  const handleCancel = () => {
+    setIsEditing(false);
+    setEditForm({});
+  };
+
+  const getStatusColor = (status: string) => {
+    const colors: Record<string, string> = {
+      Submitted: 'bg-blue-100 text-blue-800',
+      UnderReview: 'bg-yellow-100 text-yellow-800',
+      Investigation: 'bg-orange-100 text-orange-800',
+      Approved: 'bg-green-100 text-green-800',
+      Rejected: 'bg-red-100 text-red-800',
+      Settled: 'bg-purple-100 text-purple-800',
+      Closed: 'bg-gray-100 text-gray-800',
+    };
+    return colors[status] || 'bg-gray-100 text-gray-800';
+  };
+
+  if (!claim) {
+    return (
+      <div className="p-6">
+        <div className="text-gray-600">Claim not found</div>
+        <button
+          onClick={() => navigate('/')}
+          className="mt-4 text-blue-600 hover:text-blue-900"
+        >
+          Back to Dashboard
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6">
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <button
+            onClick={() => navigate('/')}
+            className="text-blue-600 hover:text-blue-900 mb-2 inline-block"
+          >
+            ← Back to Dashboard
+          </button>
+          <h1 className="text-3xl font-bold text-gray-900">Claim Details</h1>
+        </div>
+        {!isEditing ? (
+          <button
+            onClick={handleEdit}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
+          >
+            Edit Claim
+          </button>
+        ) : (
+          <div className="flex gap-2">
+            <button
+              onClick={handleSave}
+              className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition"
+            >
+              Save
+            </button>
+            <button
+              onClick={handleCancel}
+              className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+          {error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Claim Information */}
+        <div className="bg-white shadow rounded-lg p-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">Claim Information</h2>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Claim Number</label>
+              <p className="mt-1 text-sm text-gray-900">{claim.claimNumber}</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Status</label>
+              {isEditing ? (
+                <select
+                  value={editForm.status || claim.status}
+                  onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                  className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
+                >
+                  <option value="Submitted">Submitted</option>
+                  <option value="UnderReview">Under Review</option>
+                  <option value="Investigation">Investigation</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Rejected">Rejected</option>
+                  <option value="Settled">Settled</option>
+                  <option value="Closed">Closed</option>
+                </select>
+              ) : (
+                <div className="mt-1">
+                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(claim.status)}`}>
+                    {claim.status}
+                  </span>
+                </div>
+              )}
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Type</label>
+              <p className="mt-1 text-sm text-gray-900">{claim.type}</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Incident Date</label>
+              <p className="mt-1 text-sm text-gray-900">{new Date(claim.incidentDate).toLocaleDateString()}</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Reported Date</label>
+              <p className="mt-1 text-sm text-gray-900">{new Date(claim.reportedDate).toLocaleDateString()}</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Description</label>
+              {isEditing ? (
+                <textarea
+                  value={editForm.description || claim.description}
+                  onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                  rows={4}
+                  className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
+                />
+              ) : (
+                <p className="mt-1 text-sm text-gray-900">{claim.description}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Financial Information */}
+        <div className="bg-white shadow rounded-lg p-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">Financial Information</h2>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Estimated Loss</label>
+              {isEditing ? (
+                <input
+                  type="number"
+                  value={editForm.estimatedLoss || claim.estimatedLoss}
+                  onChange={(e) => setEditForm({ ...editForm, estimatedLoss: parseFloat(e.target.value) })}
+                  className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
+                />
+              ) : (
+                <p className="mt-1 text-sm text-gray-900">${claim.estimatedLoss.toLocaleString()}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Reserved Amount</label>
+              {isEditing ? (
+                <input
+                  type="number"
+                  value={editForm.reservedAmount ?? claim.reservedAmount ?? ''}
+                  onChange={(e) => setEditForm({ ...editForm, reservedAmount: parseFloat(e.target.value) || undefined })}
+                  className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
+                />
+              ) : (
+                <p className="mt-1 text-sm text-gray-900">
+                  {claim.reservedAmount ? `$${claim.reservedAmount.toLocaleString()}` : 'Not set'}
+                </p>
+              )}
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Assigned To</label>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={editForm.assignedTo || claim.assignedTo}
+                  onChange={(e) => setEditForm({ ...editForm, assignedTo: e.target.value })}
+                  className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
+                />
+              ) : (
+                <p className="mt-1 text-sm text-gray-900">{claim.assignedTo}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Policy Information */}
+        <div className="bg-white shadow rounded-lg p-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">Policy Information</h2>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Policy Number</label>
+              <p className="mt-1 text-sm text-gray-900">{claim.policyNumber}</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Policy Holder</label>
+              <p className="mt-1 text-sm text-gray-900">{claim.policyHolderName}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Statistics */}
+        <div className="bg-white shadow rounded-lg p-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">Statistics</h2>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-blue-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-600">Claimants</p>
+              <p className="text-2xl font-bold text-blue-600">{claim.claimantCount}</p>
+            </div>
+            <div className="bg-green-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-600">Documents</p>
+              <p className="text-2xl font-bold text-green-600">{claim.documentCount}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Timestamps */}
+      <div className="mt-6 bg-white shadow rounded-lg p-6">
+        <h2 className="text-xl font-semibold text-gray-900 mb-4">Timestamps</h2>
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <label className="block text-gray-600">Created At</label>
+            <p className="text-gray-900">{new Date(claim.createdAt).toLocaleString()}</p>
+          </div>
+          <div>
+            <label className="block text-gray-600">Updated At</label>
+            <p className="text-gray-900">{new Date(claim.updatedAt).toLocaleString()}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ClaimDetail;
