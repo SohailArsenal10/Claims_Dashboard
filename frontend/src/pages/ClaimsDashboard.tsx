@@ -116,30 +116,28 @@ const ClaimsDashboard: React.FC = () => {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-gray-900">Claims Dashboard</h1>
-        {claims.length > 0 && (
-          <div className="flex gap-3">
+        <div className="flex gap-3">
+          <button
+            onClick={() => window.location.href = '/policies'}
+            className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition"
+          >
+            View Policies
+          </button>
+          {claims.length > 0 && (
             <button
               onClick={() => setShowQuickStart(!showQuickStart)}
               className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition"
             >
               Help
             </button>
-            <button
-              onClick={() => (window.location.href = '/claims/new')}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
-            >
-              New Claim
-            </button>
-          </div>
-        )}
-        {claims.length === 0 && (
+          )}
           <button
             onClick={() => (window.location.href = '/claims/new')}
             className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
           >
             New Claim
           </button>
-        )}
+        </div>
       </div>
 
       {claims.length > 0 && showQuickStart && (

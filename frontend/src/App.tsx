@@ -3,6 +3,8 @@ import { ClaimsProvider } from './contexts/ClaimsContext';
 import ClaimsDashboard from './pages/ClaimsDashboard';
 import ClaimDetail from './pages/ClaimDetail';
 import CreateClaimForm from './pages/CreateClaim';
+import PoliciesDashboard from './pages/PoliciesDashboard';
+import PolicyDetail from './pages/PolicyDetail';
 
 function App() {
   return (
@@ -11,6 +13,8 @@ function App() {
         <div className="min-h-screen bg-gray-100">
           <Routes>
             <Route path="/" element={<ClaimsDashboard />} />
+            <Route path="/policies" element={<PoliciesDashboard />} />
+            <Route path="/policies/:id" element={<PolicyDetail />} />
             <Route path="/claims/:id" element={<ClaimDetail />} />
             <Route path="/claims/new" element={<CreateClaimForm />} />
           </Routes>
