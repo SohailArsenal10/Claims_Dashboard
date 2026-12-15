@@ -179,9 +179,13 @@ export interface UpdatePolicy {
 
 // Claims API
 export const claimsApi = {
-  getAll: async (params?: { status?: string; assignedTo?: string; policyId?: number }) => {
+  getAll: async (params?: { page?: number; pageSize?: number; status?: string; assignedTo?: string; policyId?: number; type?: string }) => {
     const response = await api.get<Claim[]>('/claims', { params });
-    return response.data;
+    return {
+      data: response.data,
+      totalCount: parseInt(response.headers['x-total-count'] || response.headers['X-Total-Count'] || '0'),
+      pageSize: parseInt(response.headers['x-page-size'] || response.headers['X-Page-Size'] || '10'),
+    };
   },
 
   getById: async (id: number) => {
@@ -205,6 +209,41 @@ export const claimsApi = {
 
   delete: async (id: number) => {
     const response = await api.delete(`/claims/${id}`);
+    return response.data;
+  },
+
+  uploadDocument: async (claimId: number, file: File, description?: string, type?: string) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (description) formData.append('description', description);
+    if (type) formData.append('type', type);
+
+    return await circuitBreaker.execute(async () => {
+      return await fetchWithRetry(async () => {
+        const response = await api.post(`/claims/${claimId}/documents`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+        return response.data;
+      });
+    });
+  },
+
+  getDocuments: async (claimId: number) => {
+    const response = await api.get(`/claims/${claimId}/documents`);
+    return response.data;
+  },
+
+  downloadDocument: async (documentId: number) => {
+    const response = await api.get(`/claims/documents/${documentId}/download`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  deleteDocument: async (documentId: number) => {
+    const response = await api.delete(`/claims/documents/${documentId}`);
     return response.data;
   },
 };

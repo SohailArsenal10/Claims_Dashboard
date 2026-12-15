@@ -1,6 +1,19 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { claimsApi, policiesApi, getErrorMessage } from '../services/api';
 
+interface Document {
+  id: number;
+  claimId: number;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  filePath?: string;
+  description?: string;
+  type: string;
+  uploadedAt: string;
+  uploadedBy: string;
+}
+
 // Inline types to avoid Vite module caching issues
 interface Claim {
   id: number;
@@ -87,7 +100,10 @@ interface ClaimsContextType {
   policies: Policy[];
   loading: boolean;
   error: string | null;
-  fetchClaims: (params?: { status?: string; assignedTo?: string; policyId?: number }) => Promise<void>;
+  totalCount: number;
+  currentPage: number;
+  pageSize: number;
+  fetchClaims: (params?: { page?: number; pageSize?: number; status?: string; assignedTo?: string; policyId?: number; type?: string }) => Promise<void>;
   fetchPolicies: (params?: { market?: string; isActive?: boolean }) => Promise<void>;
   getClaimById: (id: number) => Promise<Claim>;
   createClaim: (data: CreateClaim) => Promise<Claim>;
@@ -97,6 +113,9 @@ interface ClaimsContextType {
   updatePolicy: (id: number, data: UpdatePolicy) => Promise<void>;
   deletePolicy: (id: number) => Promise<void>;
   importSampleData: () => Promise<void>;
+  uploadDocument: (claimId: number, file: File, description?: string, type?: string) => Promise<Document>;
+  getDocuments: (claimId: number) => Promise<Document[]>;
+  deleteDocument: (documentId: number) => Promise<void>;
 }
 
 const ClaimsContext = createContext<ClaimsContextType | undefined>(undefined);
@@ -106,13 +125,19 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [totalCount, setTotalCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
-  const fetchClaims = async (params?: { status?: string; assignedTo?: string; policyId?: number }) => {
+  const fetchClaims = async (params?: { page?: number; pageSize?: number; status?: string; assignedTo?: string; policyId?: number; type?: string }) => {
     try {
       setLoading(true);
       setError(null);
-      const data = await claimsApi.getAll(params);
-      setClaims(data);
+      const result = await claimsApi.getAll(params);
+      setClaims(result.data);
+      setTotalCount(result.totalCount);
+      if (params?.page) setCurrentPage(params.page);
+      if (params?.pageSize) setPageSize(params.pageSize);
     } catch (err) {
       setError(getErrorMessage(err));
       console.error('Error fetching claims:', err);
@@ -261,6 +286,45 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }
   };
 
+  const uploadDocument = async (claimId: number, file: File, description?: string, type?: string): Promise<Document> => {
+    try {
+      setLoading(true);
+      setError(null);
+      const document = await claimsApi.uploadDocument(claimId, file, description, type);
+      return document;
+    } catch (err) {
+      setError(getErrorMessage(err));
+      console.error('Error uploading document:', err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getDocuments = async (claimId: number): Promise<Document[]> => {
+    try {
+      const documents = await claimsApi.getDocuments(claimId);
+      return documents;
+    } catch (err) {
+      console.error('Error fetching documents:', err);
+      throw err;
+    }
+  };
+
+  const deleteDocument = async (documentId: number) => {
+    try {
+      setLoading(true);
+      setError(null);
+      await claimsApi.deleteDocument(documentId);
+    } catch (err) {
+      setError(getErrorMessage(err));
+      console.error('Error deleting document:', err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const importSampleData = async () => {
     try {
       setLoading(true);
@@ -359,6 +423,9 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         policies,
         loading,
         error,
+        totalCount,
+        currentPage,
+        pageSize,
         fetchClaims,
         fetchPolicies,
         getClaimById,
@@ -369,6 +436,9 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         updatePolicy,
         deletePolicy,
         importSampleData,
+        uploadDocument,
+        getDocuments,
+        deleteDocument,
       }}
     >
       {children}

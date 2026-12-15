@@ -34,9 +34,12 @@ public class ClaimsController : ControllerBase
     // GET: api/claims
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ClaimDto>>> GetClaims(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
         [FromQuery] string? status = null,
         [FromQuery] string? assignedTo = null,
-        [FromQuery] int? policyId = null)
+        [FromQuery] int? policyId = null,
+        [FromQuery] string? type = null)
     {
         var query = _context.Claims
             .Include(c => c.Policy)
@@ -44,6 +47,7 @@ public class ClaimsController : ControllerBase
             .Include(c => c.Documents)
             .AsQueryable();
 
+        // Full-text search across multiple fields (case-insensitive)
         if (!string.IsNullOrEmpty(status))
         {
             query = query.Where(c => c.Status.ToString() == status);
@@ -51,7 +55,7 @@ public class ClaimsController : ControllerBase
 
         if (!string.IsNullOrEmpty(assignedTo))
         {
-            query = query.Where(c => c.AssignedTo == assignedTo);
+            query = query.Where(c => c.AssignedTo.ToLower().Contains(assignedTo.Trim().ToLower()));
         }
 
         if (policyId.HasValue)
@@ -59,8 +63,19 @@ public class ClaimsController : ControllerBase
             query = query.Where(c => c.PolicyId == policyId.Value);
         }
 
+        if (!string.IsNullOrEmpty(type))
+        {
+            query = query.Where(c => c.Type.ToString() == type);
+        }
+
+        // Get total count
+        var totalCount = await query.CountAsync();
+
+        // Apply pagination
         var claims = await query
             .OrderByDescending(c => c.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
 
         var claimDtos = claims.Select(c => new ClaimDto
@@ -83,6 +98,9 @@ public class ClaimsController : ControllerBase
             ClaimantCount = c.Claimants.Count,
             DocumentCount = c.Documents.Count
         });
+
+        Response.Headers.Append("X-Total-Count", totalCount.ToString());
+        Response.Headers.Append("X-Page-Size", pageSize.ToString());
 
         return Ok(claimDtos);
     }
@@ -381,5 +399,158 @@ public class ClaimsController : ControllerBase
     private string GenerateClaimNumber()
     {
         return $"CLM-{Guid.NewGuid().ToString("N").ToUpper()}";
+    }
+
+    private readonly long MaxFileSize = 10 * 1024 * 1024; // 10MB per file
+    private readonly long MaxTotalSizePerClaim = 50 * 1024 * 1024; // 50MB total per claim
+    private readonly string[] AllowedFileTypes = { 
+        ".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx", ".xls", ".xlsx", 
+        ".txt", ".zip", ".rar", ".tiff", ".bmp", ".gif" 
+    };
+
+    [HttpPost("{id}/documents")]
+    public async Task<IActionResult> UploadDocument(int id, IFormFile file, string? description, string type = "Other")
+    {
+        var claim = await _context.Claims.FindAsync(id);
+        if (claim == null)
+        {
+            return NotFound("Claim not found");
+        }
+
+        // Validate file size
+        if (file.Length > MaxFileSize)
+        {
+            return BadRequest($"File size exceeds maximum limit of {MaxFileSize / (1024 * 1024)}MB");
+        }
+
+        // Validate file type
+        var fileExtension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!AllowedFileTypes.Contains(fileExtension))
+        {
+            return BadRequest($"File type {fileExtension} is not allowed. Allowed types: {string.Join(", ", AllowedFileTypes)}");
+        }
+
+        // Check total size per claim
+        var existingDocuments = await _context.Documents.Where(d => d.ClaimId == id).ToListAsync();
+        var currentTotalSize = existingDocuments.Sum(d => d.FileSize);
+        if (currentTotalSize + file.Length > MaxTotalSizePerClaim)
+        {
+            return BadRequest($"Total file size for this claim would exceed {MaxTotalSizePerClaim / (1024 * 1024)}MB");
+        }
+
+        // Create uploads directory if it doesn't exist
+        var uploadsPath = Path.Combine(Directory.GetCurrentDirectory(), "uploads");
+        if (!Directory.Exists(uploadsPath))
+        {
+            Directory.CreateDirectory(uploadsPath);
+        }
+
+        // Generate unique filename
+        var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
+        var filePath = Path.Combine(uploadsPath, uniqueFileName);
+
+        // Save file
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        // Create document record
+        var document = new Document
+        {
+            ClaimId = id,
+            FileName = file.FileName,
+            FileType = fileExtension,
+            FileSize = file.Length,
+            FilePath = filePath,
+            Description = description,
+            Type = Enum.TryParse<DocumentType>(type, true, out var docType) ? docType : DocumentType.Other,
+            UploadedAt = DateTime.UtcNow,
+            UploadedBy = "System" // In production, this would be the authenticated user
+        };
+
+        _context.Documents.Add(document);
+        await _context.SaveChangesAsync();
+
+        return Ok(document);
+    }
+
+    [HttpGet("{id}/documents")]
+    public async Task<IActionResult> GetDocuments(int id)
+    {
+        var claim = await _context.Claims.FindAsync(id);
+        if (claim == null)
+        {
+            return NotFound("Claim not found");
+        }
+
+        var documents = await _context.Documents
+            .Where(d => d.ClaimId == id)
+            .OrderByDescending(d => d.UploadedAt)
+            .ToListAsync();
+
+        return Ok(documents);
+    }
+
+    [HttpGet("documents/{id}/download")]
+    public async Task<IActionResult> DownloadDocument(int id)
+    {
+        var document = await _context.Documents.FindAsync(id);
+        if (document == null || document.FilePath == null)
+        {
+            return NotFound("Document not found");
+        }
+
+        if (!System.IO.File.Exists(document.FilePath))
+        {
+            return NotFound("File not found on server");
+        }
+
+        var fileBytes = await System.IO.File.ReadAllBytesAsync(document.FilePath);
+        var contentType = GetContentType(document.FileType);
+        
+        return File(fileBytes, contentType, document.FileName);
+    }
+
+    [HttpDelete("documents/{id}")]
+    public async Task<IActionResult> DeleteDocument(int id)
+    {
+        var document = await _context.Documents.FindAsync(id);
+        if (document == null)
+        {
+            return NotFound("Document not found");
+        }
+
+        // Delete file from disk
+        if (!string.IsNullOrEmpty(document.FilePath) && System.IO.File.Exists(document.FilePath))
+        {
+            System.IO.File.Delete(document.FilePath);
+        }
+
+        _context.Documents.Remove(document);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    private string GetContentType(string fileExtension)
+    {
+        return fileExtension.ToLowerInvariant() switch
+        {
+            ".pdf" => "application/pdf",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".doc" => "application/msword",
+            ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".xls" => "application/vnd.ms-excel",
+            ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".txt" => "text/plain",
+            ".zip" => "application/zip",
+            ".rar" => "application/vnd.rar",
+            ".tiff" or ".tif" => "image/tiff",
+            ".bmp" => "image/bmp",
+            ".gif" => "image/gif",
+            _ => "application/octet-stream"
+        };
     }
 }

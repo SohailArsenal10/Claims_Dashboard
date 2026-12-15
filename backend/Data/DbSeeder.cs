@@ -213,6 +213,45 @@ public static class DbSeeder
             }
         };
 
+        // Add more claims to demonstrate pagination (total 100 claims)
+        var statuses = new[] { ClaimStatus.Submitted, ClaimStatus.UnderReview, ClaimStatus.Investigation, ClaimStatus.Approved, ClaimStatus.Settled, ClaimStatus.Rejected };
+        var types = new[] { ClaimType.Motor, ClaimType.Property, ClaimType.Liability };
+        var assignees = new[] { "Sarah Connor", "Mike Ross", "John Doe", "Jane Smith", "Alex Johnson" };
+        var descriptions = new[]
+        {
+            "Vehicle damage from collision",
+            "Property damage from water leak",
+            "Liability claim for third party damage",
+            "Theft of personal property",
+            "Fire damage to building",
+            "Wind damage to roof",
+            "Vandalism to vehicle",
+            "Slip and fall injury",
+            "Medical malpractice claim",
+            "Product liability claim"
+        };
+
+        for (int i = 4; i <= 100; i++)
+        {
+            var random = new Random(i);
+            var policy = policies[random.Next(policies.Count)];
+            claims.Add(new Claim
+            {
+                ClaimNumber = $"CLM-{Guid.NewGuid().ToString("N").ToUpper()}",
+                PolicyId = policy.Id,
+                Status = statuses[random.Next(statuses.Length)],
+                Type = types[random.Next(types.Length)],
+                IncidentDate = DateTime.UtcNow.AddDays(-random.Next(1, 365)),
+                ReportedDate = DateTime.UtcNow.AddDays(-random.Next(1, 365)).AddDays(random.Next(1, 10)),
+                Description = descriptions[random.Next(descriptions.Length)],
+                EstimatedLoss = random.Next(1000, 50000),
+                ReservedAmount = null,
+                AssignedTo = assignees[random.Next(assignees.Length)],
+                CreatedAt = DateTime.UtcNow.AddDays(-random.Next(1, 365)),
+                UpdatedAt = DateTime.UtcNow
+            });
+        }
+
         context.Claims.AddRange(claims);
         context.SaveChanges();
     }

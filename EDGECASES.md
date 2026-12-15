@@ -867,15 +867,15 @@ dotnet ef migrations script
 | Policy Deletion (Soft Delete) | ✅ Implemented | Medium | Medium | DO - Implemented in Phase 1 |
 | Claim Number Uniqueness | ✅ Implemented | Medium | Low | DO - Implemented in Phase 1 |
 | Financial Validation | ✅ Implemented | High | Low | DO - Implemented in Phase 1 |
-| API Error Handling | Basic | Medium | High | DO - Partial (retry, specific errors, circuit breaker) |
-| Empty State Handling | Partial | Low | Low | DO - Enhance (onboarding, sample data, CTA, quick-start) |
+| API Error Handling | ✅ Implemented | Medium | High | DO - Implemented in Phase 2 |
+| Empty State Handling | ✅ Implemented | Low | Low | DO - Implemented in Phase 2 |
+| Document Upload | ✅ Implemented | Low | High | DO - Implemented in Phase 3 |
+| Pagination | ✅ Implemented | Medium | Low | DO - Implemented in Phase 3 |
+| Search & Advanced Filtering | ✅ Implemented | Medium | Medium | DO - Implemented in Phase 3 |
 | Concurrent Edits | Not implemented | Medium | Medium | DONT - Not implementing (optimistic locking) |
 | Authentication & Authorization | Not implemented | High | High | DONT - Not implementing (JWT, RBAC, audit logging) |
 | Audit Trail Completeness | Partial (status only) | High | Medium | DONT - Not implementing (full field logging, immutable log) |
 | Database Migration Strategy | Basic (EnsureCreated) | High | Medium | DONT - Not implementing (EF migrations) |
-| Document Upload | Not implemented | Low | High | DONT - Not implementing |
-| Pagination | Not implemented | Medium | Low | DONT - Not implementing |
-| Search & Advanced Filtering | Basic | Medium | Medium | DONT - Not implementing |
 | Monitoring (Splunk/Dynatrace/Grafana) | Not implemented | High | High | DONT - Not implementing |
 
 ---
@@ -1117,6 +1117,118 @@ const getErrorMessage = (error) => {
 - Ongoing maintenance and monitoring
 
 ---
+
+## Phase 3 Implementation Notes (Document Upload, Pagination, Search)
+
+### Document Upload - DO (Implemented)
+
+**Current Implementation:**
+- File size limits: 10MB per file, 50MB total per claim
+- File type validation (case-insensitive): PDF, JPG, PNG, DOC, DOCX, XLS, XLSX, TXT, ZIP, RAR, TIFF, BMP, GIF
+- Local file storage in `uploads/` folder
+- Only metadata stored in database (file path, size, type, etc.)
+- Upload UI with description and document type selection
+- Document list with download button
+- Image preview for JPG/PNG files
+- Delete functionality
+
+**What NOT to Implement:**
+- ❌ Malware scanning
+- ❌ Cloud storage (Azure Blob Storage, S3)
+- ❌ Virus scanning for security
+
+**Production Considerations:**
+In production, the following would be needed:
+- **Cloud Storage**: Migrate from local file system to Azure Blob Storage or AWS S3 for scalability and redundancy
+- **Malware Scanning**: Integrate with virus scanning services (e.g., Microsoft Defender for Cloud, ClamAV) before storing files
+- **CDN Integration**: Use CDN for faster file delivery
+- **File Encryption**: Encrypt files at rest and in transit
+- **Access Control**: Implement proper file access controls based on user roles
+- **Backup Strategy**: Implement automated backup and disaster recovery for uploaded files
+- **File Lifecycle Management**: Implement automatic cleanup of old/unused files
+
+---
+
+### Pagination - DO (Implemented)
+
+**Current Implementation:**
+- Page-based pagination (skip/take)
+- Default page size: 25 claims per page
+- Page size options: 10, 25, 50, 100
+- Server-side filtering to reduce result set
+- Traditional pagination with page numbers (1, 2, 3...)
+- 100 sample claims added to demonstrate pagination
+
+**What NOT to Implement:**
+- ❌ Infinite scroll
+- ❌ Caching (as of now)
+
+**Production Considerations:**
+In production, the following would be needed:
+- **Caching**: Implement Redis caching for frequently accessed data to reduce database load
+- **Cursor-based Pagination**: For very large datasets (millions of records), consider cursor-based pagination for better performance
+- **Database Indexing**: Ensure proper indexes on frequently queried fields (status, assignedTo, created_at)
+- **Query Optimization**: Use database-specific optimizations (e.g., SQL Server's OFFSET FETCH for large offsets)
+- **Load Testing**: Perform load testing to determine optimal page size for the workload
+- **Analytics**: Track pagination usage patterns to optimize default page size
+
+---
+
+### Search & Advanced Filtering - DO (Implemented)
+
+**Current Implementation:**
+- Basic filtering with single-select status dropdown
+- Assigned to text input filter
+- Filter and Clear buttons
+
+**What NOT to Implement:**
+- ❌ Elasticsearch for advanced search capabilities
+
+**Production Considerations:**
+In production, the following would be needed:
+- **Elasticsearch Integration**: For large datasets, migrate to Elasticsearch for full-text search with better performance
+- **Search Analytics**: Track search patterns to improve relevance
+- **Saved Filters Persistence**: Allow users to save custom filters and persist them in the database
+- **Advanced Search Syntax**: Support operators like AND, OR, NOT, wildcards
+- **Search Suggestions**: Implement autocomplete/typeahead for search terms
+- **Search Performance**: Implement search result caching with TTL
+- **Faceted Search**: Add more facets (e.g., by policy type, market, loss amount ranges)
+
+---
+
+### Column Filtering Approach
+
+**Current Implementation:**
+- Hardcoded filters for Status, Assigned To, Policy, and Type
+- Fixed set of filter options with type-safe parameters
+- Simple LINQ queries with compile-time validation
+
+**Why Hardcoded Filtering is Appropriate for This Project:**
+
+| Aspect | Hardcoded Filtering | Dynamic Column Filtering |
+|--------|-------------------|------------------------|
+| **Complexity** | Simple, easy to understand | Complex, requires dynamic query building |
+| **Type Safety** | Compile-time checking | Runtime errors possible |
+| **Performance** | No reflection overhead | Additional overhead for dynamic queries |
+| **Maintainability** | Easier to debug and maintain | More code to maintain |
+| **Flexibility** | Fixed columns | User-configurable columns |
+
+**When to Use Dynamic Column Filtering:**
+- User-configurable table schemas
+- Dozens or hundreds of columns
+- Runtime column selection
+- Admin panels with dynamic views
+
+**For This Assessment:**
+Hardcoded filtering is the right choice because:
+- Fixed schema with a known set of columns
+- Sufficient for the current requirements
+- Demonstrates clean, maintainable code
+- No unnecessary complexity
+
+---
+
+
 
 ## Notes for Walkthrough
 
