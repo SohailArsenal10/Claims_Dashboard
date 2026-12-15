@@ -201,18 +201,35 @@ public class PoliciesController : ControllerBase
             return NotFound();
         }
 
-        // Check if policy has claims
+        // Soft-delete: mark as inactive instead of deleting
         if (await _context.Claims.AnyAsync(c => c.PolicyId == id))
         {
-            return BadRequest("Cannot delete policy with associated claims");
+            policy.IsActive = false;
+            policy.DeletedAt = DateTime.UtcNow;
+            policy.DeletedBy = "System"; // In production, use authenticated user
+            policy.UpdatedAt = DateTime.UtcNow;
+            
+            await _context.SaveChangesAsync();
+            
+            _logger.LogInformation("Policy marked as inactive with ID: {PolicyId}. Scheduled for permanent deletion in 30 days.", id);
+            
+            return Ok(new
+            {
+                message = "Policy marked as inactive. Scheduled for permanent deletion in 30 days.",
+                scheduledDeletionDate = policy.DeletedAt?.AddDays(30),
+                note = "In production, a cron job would send email notifications 48 hours before permanent deletion."
+            });
         }
-
-        _context.Policies.Remove(policy);
-        await _context.SaveChangesAsync();
-
-        _logger.LogInformation("Policy deleted with ID: {PolicyId}", id);
-
-        return NoContent();
+        else
+        {
+            // No claims - can hard delete
+            _context.Policies.Remove(policy);
+            await _context.SaveChangesAsync();
+            
+            _logger.LogInformation("Policy deleted with ID: {PolicyId}", id);
+            
+            return NoContent();
+        }
     }
 
     private bool PolicyExists(int id)

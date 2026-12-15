@@ -13,6 +13,18 @@ public class ClaimsController : ControllerBase
     private readonly ClaimsDbContext _context;
     private readonly ILogger<ClaimsController> _logger;
 
+    // Valid status transitions
+    private static readonly Dictionary<ClaimStatus, ClaimStatus[]> ValidTransitions = new()
+    {
+        [ClaimStatus.Submitted] = new[] { ClaimStatus.UnderReview, ClaimStatus.Rejected },
+        [ClaimStatus.UnderReview] = new[] { ClaimStatus.Investigation, ClaimStatus.Approved, ClaimStatus.Rejected },
+        [ClaimStatus.Investigation] = new[] { ClaimStatus.Approved, ClaimStatus.Rejected },
+        [ClaimStatus.Approved] = new[] { ClaimStatus.Settled },
+        [ClaimStatus.Settled] = new[] { ClaimStatus.Closed },
+        [ClaimStatus.Rejected] = new[] { ClaimStatus.Submitted },
+        [ClaimStatus.Closed] = new[] { ClaimStatus.Submitted }
+    };
+
     public ClaimsController(ClaimsDbContext context, ILogger<ClaimsController> logger)
     {
         _context = context;
@@ -119,11 +131,51 @@ public class ClaimsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<ClaimDto>> CreateClaim(CreateClaimDto createDto)
     {
-        // Validate policy exists
+        // Validate policy exists and is active
         var policy = await _context.Policies.FindAsync(createDto.PolicyId);
         if (policy == null)
         {
             return BadRequest("Policy not found");
+        }
+
+        if (!policy.IsActive)
+        {
+            return BadRequest("Cannot file claim against inactive policy");
+        }
+
+        // Policy expiration validation
+        if (policy.ExpirationDate < DateTime.Now)
+        {
+            return BadRequest("Cannot file claim against expired policy");
+        }
+
+        // Incident date validation - cannot be in future
+        if (createDto.IncidentDate > DateTime.Now)
+        {
+            return BadRequest("Incident date cannot be in the future");
+        }
+
+        // Incident date must be within policy period
+        if (createDto.IncidentDate < policy.EffectiveDate)
+        {
+            return BadRequest("Incident date is before policy effective date");
+        }
+
+        if (createDto.IncidentDate > policy.ExpirationDate)
+        {
+            return BadRequest("Incident date is after policy expiration date");
+        }
+
+        // Reported date validation
+        if (createDto.IncidentDate > createDto.ReportedDate)
+        {
+            return BadRequest("Reported date cannot be before incident date");
+        }
+
+        // Financial validation - estimated loss cannot exceed coverage
+        if (createDto.EstimatedLoss > policy.CoverageLimit)
+        {
+            return BadRequest($"Estimated loss exceeds policy coverage limit of ${policy.CoverageLimit:N2}");
         }
 
         var claim = new Claim
@@ -133,7 +185,7 @@ public class ClaimsController : ControllerBase
             Status = ClaimStatus.Submitted,
             Type = Enum.Parse<ClaimType>(createDto.Type),
             IncidentDate = createDto.IncidentDate,
-            ReportedDate = DateTime.UtcNow,
+            ReportedDate = createDto.ReportedDate,
             Description = createDto.Description,
             EstimatedLoss = createDto.EstimatedLoss,
             AssignedTo = createDto.AssignedTo,
@@ -202,7 +254,10 @@ public class ClaimsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateClaim(int id, UpdateClaimDto updateDto)
     {
-        var claim = await _context.Claims.FindAsync(id);
+        var claim = await _context.Claims
+            .Include(c => c.Policy)
+            .FirstOrDefaultAsync(c => c.Id == id);
+        
         if (claim == null)
         {
             return NotFound();
@@ -210,9 +265,18 @@ public class ClaimsController : ControllerBase
 
         var oldStatus = claim.Status;
 
+        // Status transition validation
         if (!string.IsNullOrEmpty(updateDto.Status))
         {
-            claim.Status = Enum.Parse<ClaimStatus>(updateDto.Status);
+            var newStatus = Enum.Parse<ClaimStatus>(updateDto.Status);
+            
+            if (!ValidTransitions.ContainsKey(oldStatus) || 
+                !ValidTransitions[oldStatus].Contains(newStatus))
+            {
+                return BadRequest($"Invalid status transition from {oldStatus} to {newStatus}");
+            }
+            
+            claim.Status = newStatus;
         }
 
         if (!string.IsNullOrEmpty(updateDto.Description))
@@ -220,13 +284,38 @@ public class ClaimsController : ControllerBase
             claim.Description = updateDto.Description;
         }
 
+        // Financial validation - estimated loss
         if (updateDto.EstimatedLoss.HasValue)
         {
+            if (updateDto.EstimatedLoss.Value < 0)
+            {
+                return BadRequest("Estimated loss cannot be negative");
+            }
+            
+            // Check against policy coverage limit
+            if (claim.Policy != null && updateDto.EstimatedLoss.Value > claim.Policy.CoverageLimit)
+            {
+                return BadRequest($"Estimated loss exceeds policy coverage limit of ${claim.Policy.CoverageLimit:N2}");
+            }
+            
             claim.EstimatedLoss = updateDto.EstimatedLoss.Value;
         }
 
+        // Financial validation - reserved amount
         if (updateDto.ReservedAmount.HasValue)
         {
+            if (updateDto.ReservedAmount.Value < 0)
+            {
+                return BadRequest("Reserved amount cannot be negative");
+            }
+            
+            // Reserved amount should not exceed estimated loss
+            var estimatedLoss = updateDto.EstimatedLoss ?? claim.EstimatedLoss;
+            if (updateDto.ReservedAmount.Value > estimatedLoss)
+            {
+                return BadRequest("Reserved amount cannot exceed estimated loss");
+            }
+            
             claim.ReservedAmount = updateDto.ReservedAmount.Value;
         }
 
@@ -291,6 +380,6 @@ public class ClaimsController : ControllerBase
 
     private string GenerateClaimNumber()
     {
-        return $"CLM-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
+        return $"CLM-{Guid.NewGuid().ToString("N").ToUpper()}";
     }
 }

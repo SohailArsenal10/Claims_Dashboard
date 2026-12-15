@@ -34,6 +34,7 @@ export interface CreateClaim {
   policyId: number;
   type: string;
   incidentDate: string;
+  reportedDate: string;
   description: string;
   estimatedLoss: number;
   assignedTo: string;

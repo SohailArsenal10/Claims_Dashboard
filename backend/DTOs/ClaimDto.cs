@@ -26,6 +26,7 @@ public class CreateClaimDto
     public int PolicyId { get; set; }
     public string Type { get; set; } = string.Empty;
     public DateTime IncidentDate { get; set; }
+    public DateTime ReportedDate { get; set; }
     public string Description { get; set; } = string.Empty;
     public decimal EstimatedLoss { get; set; }
     public string AssignedTo { get; set; } = string.Empty;

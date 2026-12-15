@@ -21,7 +21,7 @@ public static class DbSeeder
                 PolicyHolderName = "John Smith",
                 Type = PolicyType.Motor,
                 EffectiveDate = new DateTime(2024, 1, 1),
-                ExpirationDate = new DateTime(2024, 12, 31),
+                ExpirationDate = new DateTime(2030, 12, 31),
                 CoverageLimit = 50000,
                 Market = "US",
                 IsActive = true,
@@ -34,7 +34,7 @@ public static class DbSeeder
                 PolicyHolderName = "Jane Doe",
                 Type = PolicyType.Property,
                 EffectiveDate = new DateTime(2024, 1, 1),
-                ExpirationDate = new DateTime(2024, 12, 31),
+                ExpirationDate = new DateTime(2030, 12, 31),
                 CoverageLimit = 100000,
                 Market = "UK",
                 IsActive = true,
@@ -47,7 +47,7 @@ public static class DbSeeder
                 PolicyHolderName = "Robert Johnson",
                 Type = PolicyType.Motor,
                 EffectiveDate = new DateTime(2024, 3, 1),
-                ExpirationDate = new DateTime(2025, 2, 28),
+                ExpirationDate = new DateTime(2030, 12, 31),
                 CoverageLimit = 75000,
                 Market = "CA",
                 IsActive = true,
@@ -64,7 +64,7 @@ public static class DbSeeder
         {
             new Claim
             {
-                ClaimNumber = "CLM-20241215-1234",
+                ClaimNumber = "CLM-A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6",
                 PolicyId = 1,
                 Status = ClaimStatus.UnderReview,
                 Type = ClaimType.Motor,
@@ -110,7 +110,7 @@ public static class DbSeeder
             },
             new Claim
             {
-                ClaimNumber = "CLM-20241214-5678",
+                ClaimNumber = "CLM-B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7",
                 PolicyId = 2,
                 Status = ClaimStatus.Investigation,
                 Type = ClaimType.Property,
@@ -156,7 +156,7 @@ public static class DbSeeder
             },
             new Claim
             {
-                ClaimNumber = "CLM-20241213-9012",
+                ClaimNumber = "CLM-C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8",
                 PolicyId = 3,
                 Status = ClaimStatus.Approved,
                 Type = ClaimType.Motor,

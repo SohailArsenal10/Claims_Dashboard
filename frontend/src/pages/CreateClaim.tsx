@@ -6,6 +6,7 @@ interface CreateClaimDto {
   policyId: number;
   type: string;
   incidentDate: string;
+  reportedDate: string;
   description: string;
   estimatedLoss: number;
   assignedTo: string;
@@ -31,6 +32,7 @@ const CreateClaimForm: React.FC = () => {
     policyId: 0,
     type: 'Motor',
     incidentDate: new Date().toISOString().split('T')[0],
+    reportedDate: new Date().toISOString().split('T')[0],
     description: '',
     estimatedLoss: 0,
     assignedTo: '',
@@ -154,6 +156,16 @@ const CreateClaimForm: React.FC = () => {
                 type="date"
                 value={formData.incidentDate}
                 onChange={(e) => setFormData({ ...formData, incidentDate: e.target.value })}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Reported Date *</label>
+              <input
+                type="date"
+                value={formData.reportedDate}
+                onChange={(e) => setFormData({ ...formData, reportedDate: e.target.value })}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2"
                 required
               />

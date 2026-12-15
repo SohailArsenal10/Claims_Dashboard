@@ -24,7 +24,7 @@ public class ClaimsDbContext : DbContext
         modelBuilder.Entity<Claim>(entity =>
         {
             entity.HasKey(e => e.Id);
-            entity.Property(e => e.ClaimNumber).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.ClaimNumber).IsRequired().HasMaxLength(50); // GUID format: CLM-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
             entity.Property(e => e.Description).HasMaxLength(1000);
             entity.Property(e => e.AssignedTo).HasMaxLength(100);
             entity.HasIndex(e => e.ClaimNumber).IsUnique();
@@ -37,6 +37,7 @@ public class ClaimsDbContext : DbContext
             entity.Property(e => e.PolicyNumber).IsRequired().HasMaxLength(50);
             entity.Property(e => e.PolicyHolderName).IsRequired().HasMaxLength(200);
             entity.Property(e => e.Market).HasMaxLength(50);
+            entity.Property(e => e.DeletedBy).HasMaxLength(100);
             entity.HasIndex(e => e.PolicyNumber).IsUnique();
         });
 

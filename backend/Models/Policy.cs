@@ -13,6 +13,10 @@ public class Policy
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    
+    // Soft-delete fields
+    public DateTime? DeletedAt { get; set; }
+    public string? DeletedBy { get; set; }
 
     // Navigation properties
     public ICollection<Claim> Claims { get; set; } = new List<Claim>();
