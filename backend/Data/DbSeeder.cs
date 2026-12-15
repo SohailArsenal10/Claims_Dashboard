@@ -18,7 +18,7 @@ public static class DbSeeder
             new Policy
             {
                 PolicyNumber = "POL-2024-001",
-                PolicyHolderName = "John Smith",
+                PolicyHolderName = "Motor Policy - US",
                 Type = PolicyType.Motor,
                 EffectiveDate = new DateTime(2024, 1, 1),
                 ExpirationDate = new DateTime(2030, 12, 31),
@@ -31,7 +31,7 @@ public static class DbSeeder
             new Policy
             {
                 PolicyNumber = "POL-2024-002",
-                PolicyHolderName = "Jane Doe",
+                PolicyHolderName = "Property Policy - UK",
                 Type = PolicyType.Property,
                 EffectiveDate = new DateTime(2024, 1, 1),
                 ExpirationDate = new DateTime(2030, 12, 31),
@@ -44,7 +44,7 @@ public static class DbSeeder
             new Policy
             {
                 PolicyNumber = "POL-2024-003",
-                PolicyHolderName = "Robert Johnson",
+                PolicyHolderName = "Motor Policy - CA",
                 Type = PolicyType.Motor,
                 EffectiveDate = new DateTime(2024, 3, 1),
                 ExpirationDate = new DateTime(2030, 12, 31),
@@ -80,9 +80,9 @@ public static class DbSeeder
                 {
                     new Claimant
                     {
-                        FirstName = "John",
-                        LastName = "Smith",
-                        Email = "john.smith@email.com",
+                        FirstName = "Policy",
+                        LastName = "Holder",
+                        Email = "policy.holder@email.com",
                         Phone = "555-0101",
                         Role = ClaimantRole.PolicyHolder,
                         Address = "123 Main St, City, State 12345",
@@ -126,9 +126,9 @@ public static class DbSeeder
                 {
                     new Claimant
                     {
-                        FirstName = "Jane",
-                        LastName = "Doe",
-                        Email = "jane.doe@email.com",
+                        FirstName = "Policy",
+                        LastName = "Holder",
+                        Email = "policy.holder@email.com",
                         Phone = "555-0102",
                         Role = ClaimantRole.PolicyHolder,
                         Address = "456 Oak Ave, Town, State 67890",
@@ -172,9 +172,9 @@ public static class DbSeeder
                 {
                     new Claimant
                     {
-                        FirstName = "Robert",
-                        LastName = "Johnson",
-                        Email = "robert.johnson@email.com",
+                        FirstName = "Policy",
+                        LastName = "Holder",
+                        Email = "policy.holder@email.com",
                         Phone = "555-0103",
                         Role = ClaimantRole.PolicyHolder,
                         Address = "789 Pine Rd, Village, State 13579",
@@ -183,9 +183,9 @@ public static class DbSeeder
                     },
                     new Claimant
                     {
-                        FirstName = "Mary",
-                        LastName = "Williams",
-                        Email = "mary.williams@email.com",
+                        FirstName = "Witness",
+                        LastName = "One",
+                        Email = "witness@email.com",
                         Phone = "555-0104",
                         Role = ClaimantRole.Witness,
                         Address = "321 Elm St, Hamlet, State 24680",

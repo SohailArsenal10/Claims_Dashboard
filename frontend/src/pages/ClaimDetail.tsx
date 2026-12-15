@@ -2,6 +2,26 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useClaims } from '../contexts/ClaimsContext';
 
+interface Claim {
+  id: number;
+  claimNumber: string;
+  policyId: number;
+  policyNumber: string;
+  policyHolderName: string;
+  status: string;
+  type: string;
+  incidentDate: string;
+  reportedDate: string;
+  description: string;
+  estimatedLoss: number;
+  reservedAmount?: number;
+  assignedTo: string;
+  createdAt: string;
+  updatedAt: string;
+  claimantCount: number;
+  documentCount: number;
+}
+
 interface UpdateClaim {
   status?: string;
   description?: string;
@@ -13,18 +33,23 @@ interface UpdateClaim {
 const ClaimDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { claims, updateClaim, loading, error } = useClaims();
+  const { claims, getClaimById, updateClaim, loading, error } = useClaims();
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState<UpdateClaim>({});
+  const [localClaim, setLocalClaim] = useState<Claim | null>(null);
 
-  const claim = claims.find((c) => c.id === parseInt(id || '0'));
+  const claim = localClaim || claims.find((c) => c.id === parseInt(id || '0'));
 
   useEffect(() => {
-    if (!claim && id) {
-      // If claim not in context, we could fetch it individually
-      // For now, we'll rely on the context having loaded it
+    if (id && !claim) {
+      // If claim not in context, fetch it individually
+      getClaimById(parseInt(id)).then((fetchedClaim) => {
+        setLocalClaim(fetchedClaim);
+      }).catch(() => {
+        // Error is handled by the context
+      });
     }
-  }, [id, claim]);
+  }, [id, claim, getClaimById]);
 
   const handleEdit = () => {
     setEditForm({

@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { useClaims } from '../contexts/ClaimsContext';
 
 const ClaimsDashboard: React.FC = () => {
-  const { claims, loading, error, fetchClaims, deleteClaim } = useClaims();
+  const { claims, loading, error, fetchClaims, deleteClaim, importSampleData } = useClaims();
   const [filterStatus, setFilterStatus] = useState<string>('');
   const [filterAssignedTo, setFilterAssignedTo] = useState<string>('');
+  const [showQuickStart, setShowQuickStart] = useState(false);
 
   useEffect(() => {
     fetchClaims();
@@ -24,6 +25,20 @@ const ClaimsDashboard: React.FC = () => {
       } catch (err) {
         console.error('Failed to delete claim:', err);
       }
+    }
+  };
+
+  const handleImportSampleData = async () => {
+    if (!window.confirm('This will replace all existing data with sample data. Are you sure?')) {
+      return;
+    }
+
+    try {
+      await importSampleData();
+      alert('Sample data imported successfully!');
+    } catch (err) {
+      console.error('Failed to import sample data:', err);
+      alert('Failed to import sample data. Please try again.');
     }
   };
 
@@ -52,13 +67,57 @@ const ClaimsDashboard: React.FC = () => {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-gray-900">Claims Dashboard</h1>
-        <button
-          onClick={() => (window.location.href = '/claims/new')}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
-        >
-          New Claim
-        </button>
+        {claims.length > 0 && (
+          <div className="flex gap-3">
+            <button
+              onClick={() => setShowQuickStart(!showQuickStart)}
+              className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition"
+            >
+              Help
+            </button>
+            <button
+              onClick={() => (window.location.href = '/claims/new')}
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
+            >
+              New Claim
+            </button>
+          </div>
+        )}
+        {claims.length === 0 && (
+          <button
+            onClick={() => (window.location.href = '/claims/new')}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
+          >
+            New Claim
+          </button>
+        )}
       </div>
+
+      {claims.length > 0 && showQuickStart && (
+        <div className="bg-blue-50 rounded-lg p-6 mb-6">
+          <div className="flex justify-between items-center mb-4">
+            <h4 className="font-semibold text-blue-900">Quick Start Guide</h4>
+            <button
+              onClick={() => setShowQuickStart(false)}
+              className="text-blue-600 hover:text-blue-800 text-sm"
+            >
+              Close
+            </button>
+          </div>
+          <ol className="text-sm text-blue-800 space-y-2">
+            <li>Click "New Claim" to create a new claim</li>
+            <li>Select a policy from the dropdown (e.g., Motor Policy - US)</li>
+            <li>Choose the claim type (Motor, Property, Liability, or Other)</li>
+            <li>Enter the incident date and reported date</li>
+            <li>Provide a description of the incident</li>
+            <li>Enter the estimated loss amount</li>
+            <li>Assign the claim to an adjuster</li>
+            <li>Optionally add claimants (policy holder, driver, witness, etc.)</li>
+            <li>Click "Create Claim" to submit</li>
+            <li>View and edit claim details from the dashboard</li>
+          </ol>
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
@@ -146,8 +205,27 @@ const ClaimsDashboard: React.FC = () => {
           <tbody className="bg-white divide-y divide-gray-200">
             {claims.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
-                  No claims found. Create your first claim to get started.
+                <td colSpan={7} className="px-6 py-12">
+                  <div className="text-center">
+                    <div className="text-6xl mb-4">📋</div>
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">No claims yet</h3>
+                    <p className="text-gray-600 mb-6">Get started by creating your first claim or importing sample data</p>
+                    
+                    <div className="flex justify-center gap-4">
+                      <button
+                        onClick={() => (window.location.href = '/claims/new')}
+                        className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+                      >
+                        Create Your First Claim
+                      </button>
+                      <button
+                        onClick={handleImportSampleData}
+                        className="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition"
+                      >
+                        Import Sample Data
+                      </button>
+                    </div>
+                  </div>
                 </td>
               </tr>
             ) : (

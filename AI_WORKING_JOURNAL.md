@@ -615,3 +615,157 @@ Code is now production-ready with no debug artifacts. Error logging remains for 
 - **What AI did**: Provided comprehensive edge case analysis covering 15 scenarios
 - **What I did**: Reviewed, prioritized, and documented edge cases for implementation
 - **Lesson learned**: Edge case awareness demonstrates production readiness and good judgment
+
+---
+
+## Session 13 - Updated Edge Cases Implementation Guidance
+
+### Actions Taken
+- Reviewed edge cases implementation priorities with user
+- Updated EDGECASES.md with specific DO/DONT guidance
+- Clarified which edge cases to implement and which to skip
+- Updated summary table with implementation decisions
+
+### Updated Implementation Guidance
+
+**Phase 1 (Completed):**
+1. ✅ Policy Expiration Validation
+2. ✅ Status Transition Rules
+3. ✅ Data Validation - Future Dates
+4. ✅ Policy Deletion (Soft Delete)
+5. ✅ Claim Number Uniqueness (GUID-based)
+6. ✅ Financial Validation
+
+**Phase 2 (To Implement):**
+
+1. **API Error Handling - DO:**
+   - Add retry logic with exponential backoff
+   - Show specific error messages (network error, server error, timeout)
+   - Implement circuit breaker pattern to prevent cascading failures
+   - DONT: Add offline support (cache data, queue operations)
+   - DONT: Add error logging to monitoring system (Application Insights, Splunk, Dynatrace, Grafana)
+
+2. **Empty State Handling - DO:**
+   - Add onboarding/tutorial for new users
+   - Provide sample data import option
+   - Show a "Create your first claim" call-to-action
+   - Add quick-start guide in the empty state
+
+**Phase 3 (Not Implementing - DONT):**
+1. Concurrent Edits (Optimistic Locking) - DONT
+2. Authentication & Authorization - DONT
+3. Audit Trail Completeness (full implementation) - DONT
+4. Database Migration Strategy (EF migrations) - DONT
+5. Document Upload - DONT
+6. Pagination - DONT
+7. Search & Advanced Filtering - DONT
+8. Monitoring (Splunk, Dynatrace, Grafana) - DONT
+
+### Files Updated
+- EDGECASES.md: Updated summary table, implementation priority, and added detailed implementation guidance for Phase 2 and Phase 3
+
+### AI Interaction
+- **What AI did**: Provided edge case analysis
+- **What I did**: Updated implementation guidance based on user's DO/DONT requirements
+- **Lesson learned**: Clear implementation boundaries help focus on high-value features
+
+---
+
+## Session 14 - Phase 2 Implementation (API Error Handling & Empty State)
+
+### Actions Taken
+- Implemented API error handling with retry logic and circuit breaker
+- Implemented empty state handling with sample data import and quick start guide
+- Fixed claim detail page to fetch individual claims by ID
+- Updated policy names to generic names (removed individual names)
+- Fixed error message display in CreateClaim component
+
+### API Error Handling Implementation
+
+**Retry Logic:**
+- Applied to POST calls (createClaim, createPolicy)
+- Maximum 3 retries with exponential backoff (1s, 2s, 4s)
+- Only retries on network errors (ERR_NETWORK, ECONNABORTED)
+- Other errors are thrown immediately
+
+**Circuit Breaker:**
+- Applied to POST calls only
+- 60-second timeout before switching to half-open state
+- Opens after 3 consecutive failures
+- Returns specific error message when open
+
+**Specific Error Messages:**
+- Network error → "Network error - please check your connection"
+- Server error (500) → "Server error - please try again later"
+- Timeout → "Request timed out - please try again"
+- Circuit breaker open → "Service temporarily unavailable - please try again later"
+- 400 error → Shows backend validation message (e.g., "Reported date cannot be before incident date")
+- 404 → "Resource not found"
+
+### Empty State Handling Implementation
+
+**Enhanced Empty State:**
+- Shows emoji icon (📋)
+- "No claims yet" message
+- "Create Your First Claim" button
+- "Import Sample Data" button
+- Quick Start Guide (collapsible)
+
+**Sample Data Import:**
+- Confirmation dialog before replacing data
+- Deletes all existing claims and policies
+- Creates 3 sample policies with generic names:
+  - Motor Policy - US
+  - Property Policy - UK
+  - Motor Policy - CA
+- Creates 3 sample claims
+- Shows success alert on completion
+
+**Quick Start Guide:**
+- Only shown when there are claims (not in empty state)
+- Accessible via "Help" button in dashboard
+- 10-step text instructions
+- Collapsible (show/hide)
+
+### Other Fixes
+
+**Claim Detail Page:**
+- Added getClaimById method to ClaimsContext
+- Fetches individual claim if not in context
+- Added local state to store fetched claim
+- Fixed "Claim not found" issue
+
+**Policy Names:**
+- Changed from individual names to generic names
+- Updated DbSeeder.cs
+- Updated ClaimsContext.tsx (importSampleData)
+- Updated existing policies via API
+
+**Error Message Display:**
+- Fixed CreateClaim.tsx to show specific backend error messages
+- Changed from generic "Failed to create claim" to actual validation message
+
+### Files Changed
+- frontend/src/services/api.ts: Added retry logic, circuit breaker, getErrorMessage function
+- frontend/src/contexts/ClaimsContext.tsx: Added getClaimById, importSampleData, updated error handling
+- frontend/src/pages/ClaimsDashboard.tsx: Added empty state, sample data import, quick start guide
+- frontend/src/pages/ClaimDetail.tsx: Added getClaimById call, local state for claim
+- frontend/src/pages/CreateClaim.tsx: Fixed error message display
+- backend/Data/DbSeeder.cs: Updated policy names to generic names
+- EDGECASES.md: Updated with Phase 2 implementation details
+
+### Testing Results
+- ✅ Retry logic works on network errors
+- ✅ Circuit breaker opens after 3 failures
+- ✅ Specific error messages display correctly
+- ✅ Empty state shows correctly with no claims
+- ✅ Sample data import works (replaces existing data)
+- ✅ Quick start guide shows/hides correctly
+- ✅ Claim detail page loads individual claims
+- ✅ Policy names are now generic
+- ✅ Validation errors show specific messages
+
+### AI Interaction
+- **What AI did**: Implemented retry logic, circuit breaker, empty state handling
+- **What I did**: Specified retry/circuit breaker parameters (3 retries, 60s timeout, POST only), specified empty state features
+- **Lesson learned**: User-specific error messages improve UX significantly

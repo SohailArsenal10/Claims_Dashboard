@@ -39,7 +39,7 @@ const CreateClaimForm: React.FC = () => {
     claimants: [],
   });
 
-  const [claimantForm, setClaimantForm] = useState<CreateClaimant>({
+  const [claimantForm, setClaimantForm] = useState<CreateClaimantDto>({
     firstName: '',
     lastName: '',
     email: '',
@@ -64,8 +64,10 @@ const CreateClaimForm: React.FC = () => {
       setError(null);
       const newClaim = await createClaim(formData);
       navigate(`/claims/${newClaim.id}`);
-    } catch (err) {
-      setError('Failed to create claim');
+    } catch (err: any) {
+      // Use the specific error message from the backend
+      const errorMessage = err.response?.data || 'Failed to create claim';
+      setError(errorMessage);
       console.error('Error creating claim:', err);
     } finally {
       setLoading(false);

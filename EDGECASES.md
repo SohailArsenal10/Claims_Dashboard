@@ -859,49 +859,262 @@ dotnet ef migrations script
 
 ## Summary Table
 
-| Edge Case | Current Status | Priority | Complexity |
-|-----------|---------------|----------|------------|
-| Policy Expiration Validation | Not implemented | High | Low |
-| Status Transition Rules | Not implemented | High | Medium |
-| Data Validation - Future Dates | Not implemented | High | Low |
-| Policy Deletion (Soft Delete) | Partial (hard delete) | Medium | Medium |
-| Claim Number Uniqueness | Basic (collision risk) | Medium | Low |
-| Financial Validation | Not implemented | High | Low |
-| Concurrent Edits | Not implemented | Medium | Medium |
-| Empty State Handling | Implemented | Low | Low |
-| API Error Handling | Basic | Medium | High |
-| Document Upload | Not implemented | Low | High |
-| Authentication & Authorization | Not implemented | High | High |
-| Pagination | Not implemented | Medium | Low |
-| Search & Advanced Filtering | Basic | Medium | Medium |
-| Audit Trail Completeness | Partial (status only) | High | Medium |
-| Database Migration Strategy | Basic (EnsureCreated) | High | Medium |
+| Edge Case | Current Status | Priority | Complexity | Implementation Decision |
+|-----------|---------------|----------|------------|------------------------|
+| Policy Expiration Validation | ✅ Implemented | High | Low | DO - Implemented in Phase 1 |
+| Status Transition Rules | ✅ Implemented | High | Medium | DO - Implemented in Phase 1 |
+| Data Validation - Future Dates | ✅ Implemented | High | Low | DO - Implemented in Phase 1 |
+| Policy Deletion (Soft Delete) | ✅ Implemented | Medium | Medium | DO - Implemented in Phase 1 |
+| Claim Number Uniqueness | ✅ Implemented | Medium | Low | DO - Implemented in Phase 1 |
+| Financial Validation | ✅ Implemented | High | Low | DO - Implemented in Phase 1 |
+| API Error Handling | Basic | Medium | High | DO - Partial (retry, specific errors, circuit breaker) |
+| Empty State Handling | Partial | Low | Low | DO - Enhance (onboarding, sample data, CTA, quick-start) |
+| Concurrent Edits | Not implemented | Medium | Medium | DONT - Not implementing (optimistic locking) |
+| Authentication & Authorization | Not implemented | High | High | DONT - Not implementing (JWT, RBAC, audit logging) |
+| Audit Trail Completeness | Partial (status only) | High | Medium | DONT - Not implementing (full field logging, immutable log) |
+| Database Migration Strategy | Basic (EnsureCreated) | High | Medium | DONT - Not implementing (EF migrations) |
+| Document Upload | Not implemented | Low | High | DONT - Not implementing |
+| Pagination | Not implemented | Medium | Low | DONT - Not implementing |
+| Search & Advanced Filtering | Basic | Medium | Medium | DONT - Not implementing |
+| Monitoring (Splunk/Dynatrace/Grafana) | Not implemented | High | High | DONT - Not implementing |
 
 ---
 
 ## Implementation Priority
 
-**Phase 1 (High Priority, Low Complexity):**
-1. Policy Expiration Validation
-2. Data Validation - Future Dates
-3. Financial Validation
-4. Claim Number Uniqueness (GUID-based)
+**Phase 1 (Completed):**
+1. ✅ Policy Expiration Validation
+2. ✅ Status Transition Rules
+3. ✅ Data Validation - Future Dates
+4. ✅ Policy Deletion (Soft Delete)
+5. ✅ Claim Number Uniqueness (GUID-based)
+6. ✅ Financial Validation
 
-**Phase 2 (High Priority, Medium Complexity):**
-5. Status Transition Rules
-6. Audit Trail Completeness
-7. Database Migration Strategy
+**Phase 2 (To Implement):**
+1. API Error Handling - DO:
+   - Add retry logic with exponential backoff
+   - Show specific error messages (network error, server error, timeout)
+   - Implement circuit breaker pattern to prevent cascading failures
+   - DONT: Add offline support (cache data, queue operations)
+   - DONT: Add error logging to monitoring system (e.g., Application Insights)
 
-**Phase 3 (Medium Priority, Medium Complexity):**
-8. Policy Deletion (Soft Delete)
-9. Concurrent Edits
-10. Search & Advanced Filtering
+2. Empty State Handling - DO:
+   - Add onboarding/tutorial for new users
+   - Provide sample data import option
+   - Show a "Create your first claim" call-to-action
+   - Add quick-start guide in the empty state
 
-**Phase 4 (Low Priority, High Complexity):**
-11. Authentication & Authorization
-12. Document Upload
-13. API Error Handling (circuit breaker, retry logic)
-14. Pagination (for large datasets)
+**Phase 3 (Not Implementing - DONT):**
+1. Concurrent Edits (Optimistic Locking) - DONT
+2. Authentication & Authorization - DONT
+3. Audit Trail Completeness (full implementation) - DONT
+4. Database Migration Strategy (EF migrations) - DONT
+5. Document Upload - DONT
+6. Pagination - DONT
+7. Search & Advanced Filtering - DONT
+8. Monitoring (Splunk, Dynatrace, Grafana) - DONT
+
+---
+
+## Phase 2 Implementation Details
+
+### API Error Handling (DO)
+
+**Current Implementation:**
+- Basic try-catch with generic error messages
+- Console.error for debugging
+- No retry logic
+- No circuit breaker
+
+**What to Implement:**
+
+```typescript
+// Retry logic with exponential backoff
+const fetchWithRetry = async (fn, maxRetries = 3) => {
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (i === maxRetries - 1) throw error;
+      await new Promise(resolve => setTimeout(resolve, Math.pow(2, i) * 1000));
+    }
+  }
+};
+
+// Circuit breaker pattern
+class CircuitBreaker {
+  private failureCount = 0;
+  private lastFailureTime = 0;
+  private state = 'closed'; // closed, open, half-open
+  
+  async execute(fn) {
+    if (this.state === 'open') {
+      if (Date.now() - this.lastFailureTime > 60000) {
+        this.state = 'half-open';
+      } else {
+        throw new Error('Circuit breaker is open');
+      }
+    }
+    
+    try {
+      const result = await fn();
+      this.onSuccess();
+      return result;
+    } catch (error) {
+      this.onFailure();
+      throw error;
+    }
+  }
+}
+
+// Specific error messages
+const getErrorMessage = (error) => {
+  if (error.code === 'ERR_NETWORK') return 'Network error - please check your connection';
+  if (error.response?.status === 500) return 'Server error - please try again later';
+  if (error.code === 'ECONNABORTED') return 'Request timed out - please try again';
+  return 'An error occurred - please try again';
+};
+```
+
+**What NOT to Implement:**
+- ❌ Offline support (cache data, queue operations)
+- ❌ Error logging to monitoring system (Application Insights, Splunk, Dynatrace, Grafana)
+
+---
+
+### Empty State Handling (DO)
+
+**Current Implementation:**
+- Shows "No claims found" message
+- Basic empty state handling
+
+**What to Implement:**
+
+```typescript
+// Enhanced empty state with onboarding
+{claims.length === 0 && (
+  <div className="text-center py-12">
+    <div className="text-6xl mb-4">📋</div>
+    <h3 className="text-xl font-semibold text-gray-900 mb-2">No claims yet</h3>
+    <p className="text-gray-600 mb-6">Get started by creating your first claim</p>
+    
+    <button onClick={() => navigate('/claims/new')} className="...">
+      Create Your First Claim
+    </button>
+    
+    <button onClick={() => importSampleData()} className="...">
+      Import Sample Data
+    </button>
+    
+    <div className="mt-8 p-4 bg-blue-50 rounded-lg">
+      <h4 className="font-semibold text-blue-900 mb-2">Quick Start Guide</h4>
+      <ol className="text-left text-sm text-blue-800">
+        <li>Select a policy from the dropdown</li>
+        <li>Enter claim details (type, date, description)</li>
+        <li>Add claimants if applicable</li>
+        <li>Submit to create the claim</li>
+      </ol>
+    </div>
+  </div>
+)}
+```
+
+**What to Implement:**
+- ✅ Onboarding/tutorial for new users
+- ✅ Sample data import option
+- ✅ "Create your first claim" call-to-action
+- ✅ Quick-start guide in the empty state
+
+---
+
+## Phase 3 - Not Implementing (DONT)
+
+### Concurrent Edits (Optimistic Locking) - DONT
+
+**Reason:** Not implementing for this assessment scope. Would require:
+- Adding RowVersion field to entities
+- 409 Conflict handling
+- User refresh prompts
+- Database transaction management
+
+---
+
+### Authentication & Authorization - DONT
+
+**Reason:** Not implementing for this assessment scope. Would require:
+- JWT or OAuth2 authentication
+- Role-based access control (RBAC)
+- User management system
+- Audit logging for all user actions
+- Session management
+
+---
+
+### Audit Trail Completeness - DONT
+
+**Reason:** Not implementing full audit trail. Current implementation logs status changes only. Full implementation would require:
+- Log all field changes (before/after values)
+- Log who made the change (user ID)
+- Log when the change was made
+- Immutable audit log (cannot be deleted)
+- Change history view in UI
+- GDPR-compliant data retention policies
+
+---
+
+### Database Migration Strategy - DONT
+
+**Reason:** Not implementing EF migrations. Current implementation uses `EnsureCreated()` which is sufficient for local development. EF migrations would require:
+- Version-controlled migration scripts
+- CI/CD pipeline integration
+- Staging environment testing
+- Rollback strategy
+- Database backup before migration
+
+---
+
+### Document Upload - DONT
+
+**Reason:** Not implementing for this assessment scope. Would require:
+- File upload UI
+- File size validation
+- File type validation
+- Virus scanning integration
+- Cloud storage (Azure Blob Storage, S3)
+- Document versioning
+
+---
+
+### Pagination - DONT
+
+**Reason:** Not implementing for this assessment scope. Current dataset is small. Pagination would require:
+- Server-side pagination logic
+- Page size configuration
+- Maximum page size limits
+- Cursor-based pagination for large datasets
+- Caching for frequently accessed data
+
+---
+
+### Search & Advanced Filtering - DONT
+
+**Reason:** Not implementing beyond current basic filtering. Advanced search would require:
+- Full-text search with Elasticsearch
+- Saved filter presets
+- Search history
+- Search analytics
+- Relevance scoring
+
+---
+
+### Monitoring (Splunk, Dynatrace, Grafana) - DONT
+
+**Reason:** Not implementing for this assessment scope. Would require:
+- Splunk integration for log aggregation
+- Dynatrace for application performance monitoring
+- Grafana for metrics visualization
+- Infrastructure setup and configuration
+- Ongoing maintenance and monitoring
 
 ---
 

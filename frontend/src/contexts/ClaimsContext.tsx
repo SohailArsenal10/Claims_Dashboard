@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { claimsApi, policiesApi } from '../services/api';
+import { claimsApi, policiesApi, getErrorMessage } from '../services/api';
 
 // Inline types to avoid Vite module caching issues
 interface Claim {
@@ -89,12 +89,14 @@ interface ClaimsContextType {
   error: string | null;
   fetchClaims: (params?: { status?: string; assignedTo?: string; policyId?: number }) => Promise<void>;
   fetchPolicies: (params?: { market?: string; isActive?: boolean }) => Promise<void>;
+  getClaimById: (id: number) => Promise<Claim>;
   createClaim: (data: CreateClaim) => Promise<Claim>;
   updateClaim: (id: number, data: UpdateClaim) => Promise<void>;
   deleteClaim: (id: number) => Promise<void>;
   createPolicy: (data: CreatePolicy) => Promise<Policy>;
   updatePolicy: (id: number, data: UpdatePolicy) => Promise<void>;
   deletePolicy: (id: number) => Promise<void>;
+  importSampleData: () => Promise<void>;
 }
 
 const ClaimsContext = createContext<ClaimsContextType | undefined>(undefined);
@@ -112,7 +114,7 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       const data = await claimsApi.getAll(params);
       setClaims(data);
     } catch (err) {
-      setError('Failed to fetch claims');
+      setError(getErrorMessage(err));
       console.error('Error fetching claims:', err);
     } finally {
       setLoading(false);
@@ -126,8 +128,34 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       const data = await policiesApi.getAll(params);
       setPolicies(data);
     } catch (err) {
-      setError('Failed to fetch policies');
+      setError(getErrorMessage(err));
       console.error('Error fetching policies:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getClaimById = async (id: number): Promise<Claim> => {
+    try {
+      setLoading(true);
+      setError(null);
+      const claim = await claimsApi.getById(id);
+      // Update the claim in the context if it exists, or add it if it doesn't
+      setClaims((prev) => {
+        const index = prev.findIndex((c) => c.id === id);
+        if (index >= 0) {
+          const updated = [...prev];
+          updated[index] = claim;
+          return updated;
+        } else {
+          return [...prev, claim];
+        }
+      });
+      return claim;
+    } catch (err) {
+      setError(getErrorMessage(err));
+      console.error('Error fetching claim:', err);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -141,7 +169,7 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       setClaims((prev) => [newClaim, ...prev]);
       return newClaim;
     } catch (err) {
-      setError('Failed to create claim');
+      setError(getErrorMessage(err));
       console.error('Error creating claim:', err);
       throw err;
     } finally {
@@ -160,7 +188,7 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         )
       );
     } catch (err) {
-      setError('Failed to update claim');
+      setError(getErrorMessage(err));
       console.error('Error updating claim:', err);
       throw err;
     } finally {
@@ -175,7 +203,7 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       await claimsApi.delete(id);
       setClaims((prev) => prev.filter((claim) => claim.id !== id));
     } catch (err) {
-      setError('Failed to delete claim');
+      setError(getErrorMessage(err));
       console.error('Error deleting claim:', err);
       throw err;
     } finally {
@@ -191,7 +219,7 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       setPolicies((prev) => [newPolicy, ...prev]);
       return newPolicy;
     } catch (err) {
-      setError('Failed to create policy');
+      setError(getErrorMessage(err));
       console.error('Error creating policy:', err);
       throw err;
     } finally {
@@ -210,7 +238,7 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         )
       );
     } catch (err) {
-      setError('Failed to update policy');
+      setError(getErrorMessage(err));
       console.error('Error updating policy:', err);
       throw err;
     } finally {
@@ -225,8 +253,99 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       await policiesApi.delete(id);
       setPolicies((prev) => prev.filter((policy) => policy.id !== id));
     } catch (err) {
-      setError('Failed to delete policy');
+      setError(getErrorMessage(err));
       console.error('Error deleting policy:', err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const importSampleData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      // Delete all existing claims
+      for (const claim of claims) {
+        await claimsApi.delete(claim.id);
+      }
+      setClaims([]);
+      
+      // Delete all existing policies
+      for (const policy of policies) {
+        await policiesApi.delete(policy.id);
+      }
+      setPolicies([]);
+      
+      // Create sample policies
+      const policy1 = await policiesApi.create({
+        policyNumber: 'POL-2024-001',
+        policyHolderName: 'Motor Policy - US',
+        type: 'Motor',
+        effectiveDate: '2024-01-01',
+        expirationDate: '2030-12-31',
+        coverageLimit: 50000,
+        market: 'US'
+      });
+
+      const policy2 = await policiesApi.create({
+        policyNumber: 'POL-2024-002',
+        policyHolderName: 'Property Policy - UK',
+        type: 'Property',
+        effectiveDate: '2024-01-01',
+        expirationDate: '2030-12-31',
+        coverageLimit: 100000,
+        market: 'UK'
+      });
+
+      const policy3 = await policiesApi.create({
+        policyNumber: 'POL-2024-003',
+        policyHolderName: 'Motor Policy - CA',
+        type: 'Motor',
+        effectiveDate: '2024-03-01',
+        expirationDate: '2030-12-31',
+        coverageLimit: 75000,
+        market: 'CA'
+      });
+
+      setPolicies([policy1, policy2, policy3]);
+
+      // Create sample claims
+      const claim1 = await claimsApi.create({
+        policyId: policy1.id,
+        type: 'Motor',
+        incidentDate: '2024-12-10',
+        reportedDate: '2024-12-11',
+        description: 'Rear-end collision at intersection. Vehicle damage to front bumper and hood.',
+        estimatedLoss: 3500,
+        assignedTo: 'Sarah Connor'
+      });
+
+      const claim2 = await claimsApi.create({
+        policyId: policy2.id,
+        type: 'Property',
+        incidentDate: '2024-12-08',
+        reportedDate: '2024-12-09',
+        description: 'Water damage from burst pipe in kitchen. Flooring and cabinets affected.',
+        estimatedLoss: 12000,
+        assignedTo: 'Mike Ross'
+      });
+
+      const claim3 = await claimsApi.create({
+        policyId: policy3.id,
+        type: 'Motor',
+        incidentDate: '2024-12-05',
+        reportedDate: '2024-12-06',
+        description: 'Side-swipe collision in parking lot. Driver side door and mirror damaged.',
+        estimatedLoss: 2500,
+        assignedTo: 'Sarah Connor'
+      });
+
+      setClaims([claim1, claim2, claim3]);
+    } catch (err) {
+      setError(getErrorMessage(err));
+      console.error('Error importing sample data:', err);
       throw err;
     } finally {
       setLoading(false);
@@ -242,12 +361,14 @@ export const ClaimsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         error,
         fetchClaims,
         fetchPolicies,
+        getClaimById,
         createClaim,
         updateClaim,
         deleteClaim,
         createPolicy,
         updatePolicy,
         deletePolicy,
+        importSampleData,
       }}
     >
       {children}

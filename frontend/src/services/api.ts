@@ -9,6 +9,93 @@ const api = axios.create({
   },
 });
 
+// Circuit breaker for POST calls
+class CircuitBreaker {
+  private failureCount = 0;
+  private lastFailureTime = 0;
+  private state: 'closed' | 'open' | 'half-open' = 'closed';
+  private readonly timeout = 60000; // 60 seconds
+
+  async execute<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.state === 'open') {
+      if (Date.now() - this.lastFailureTime > this.timeout) {
+        this.state = 'half-open';
+      } else {
+        throw new Error('Circuit breaker is open - service temporarily unavailable');
+      }
+    }
+
+    try {
+      const result = await fn();
+      this.onSuccess();
+      return result;
+    } catch (error) {
+      this.onFailure();
+      throw error;
+    }
+  }
+
+  private onSuccess() {
+    this.failureCount = 0;
+    this.state = 'closed';
+  }
+
+  private onFailure() {
+    this.failureCount++;
+    this.lastFailureTime = Date.now();
+    if (this.failureCount >= 3) {
+      this.state = 'open';
+    }
+  }
+}
+
+const circuitBreaker = new CircuitBreaker();
+
+// Retry logic with exponential backoff for network errors
+const fetchWithRetry = async <T>(
+  fn: () => Promise<T>,
+  maxRetries = 3
+): Promise<T> => {
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await fn();
+    } catch (error: any) {
+      // Only retry on network errors
+      if (error.code === 'ERR_NETWORK' || error.code === 'ECONNABORTED') {
+        if (i === maxRetries - 1) throw error;
+        const delay = Math.pow(2, i) * 1000; // Exponential backoff: 1s, 2s, 4s
+        await new Promise(resolve => setTimeout(resolve, delay));
+      } else {
+        throw error; // Don't retry on other errors
+      }
+    }
+  }
+  throw new Error('Max retries exceeded');
+};
+
+// Get specific error message
+export const getErrorMessage = (error: any): string => {
+  if (error.code === 'ERR_NETWORK') {
+    return 'Network error - please check your connection';
+  }
+  if (error.response?.status === 500) {
+    return 'Server error - please try again later';
+  }
+  if (error.code === 'ECONNABORTED') {
+    return 'Request timed out - please try again';
+  }
+  if (error.message === 'Circuit breaker is open - service temporarily unavailable') {
+    return 'Service temporarily unavailable - please try again later';
+  }
+  if (error.response?.status === 400) {
+    return error.response.data || 'Invalid request - please check your input';
+  }
+  if (error.response?.status === 404) {
+    return 'Resource not found';
+  }
+  return 'An error occurred - please try again';
+};
+
 // Types
 export interface Claim {
   id: number;
@@ -103,8 +190,12 @@ export const claimsApi = {
   },
 
   create: async (data: CreateClaim) => {
-    const response = await api.post<Claim>('/claims', data);
-    return response.data;
+    return await circuitBreaker.execute(async () => {
+      return await fetchWithRetry(async () => {
+        const response = await api.post<Claim>('/claims', data);
+        return response.data;
+      });
+    });
   },
 
   update: async (id: number, data: UpdateClaim) => {
@@ -131,8 +222,12 @@ export const policiesApi = {
   },
 
   create: async (data: CreatePolicy) => {
-    const response = await api.post<Policy>('/policies', data);
-    return response.data;
+    return await circuitBreaker.execute(async () => {
+      return await fetchWithRetry(async () => {
+        const response = await api.post<Policy>('/policies', data);
+        return response.data;
+      });
+    });
   },
 
   update: async (id: number, data: UpdatePolicy) => {
