@@ -7,7 +7,6 @@ const ClaimsDashboard: React.FC = () => {
   const [filterAssignedTo, setFilterAssignedTo] = useState<string>('');
 
   useEffect(() => {
-    console.log('ClaimsDashboard mounted, fetching claims...');
     fetchClaims();
   }, []);
 
