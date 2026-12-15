@@ -91,8 +91,11 @@ const ClaimDetail: React.FC = () => {
       setFileDescription('');
       setFileType('Other');
       e.target.value = ''; // Reset file input
-    } catch (err) {
+      alert('Document uploaded successfully!');
+    } catch (err: any) {
       console.error('Failed to upload document:', err);
+      const errorMessage = err?.response?.data || err?.message || 'Server error - please try again later';
+      alert(`Upload failed: ${errorMessage}`);
     } finally {
       setUploading(false);
     }
@@ -152,9 +155,15 @@ const ClaimDetail: React.FC = () => {
     if (!claim) return;
     try {
       await updateClaim(claim.id, editForm);
+      // Refresh claim data to show updated status
+      const updatedClaim = await getClaimById(claim.id);
+      setLocalClaim(updatedClaim);
       setIsEditing(false);
-    } catch (err) {
+      alert('Claim updated successfully!');
+    } catch (err: any) {
       console.error('Failed to update claim:', err);
+      const errorMessage = err?.response?.data || err?.message || 'Failed to update claim';
+      alert(`Update failed: ${errorMessage}`);
     }
   };
 
@@ -377,50 +386,52 @@ const ClaimDetail: React.FC = () => {
       <div className="mt-6 bg-white shadow rounded-lg p-6">
         <h2 className="text-xl font-semibold text-gray-900 mb-4">Documents</h2>
         
-        {/* Upload Section */}
-        <div className="mb-6 p-4 border border-gray-200 rounded-lg">
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Upload Document</label>
-              <input
-                type="file"
-                onChange={handleFileUpload}
-                disabled={uploading}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2"
-              />
-              <p className="text-xs text-gray-500 mt-1">Max file size: 10MB | Total per claim: 50MB</p>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
+        {/* Upload Section - Only visible when editing */}
+        {isEditing && (
+          <div className="mb-6 p-4 border border-gray-200 rounded-lg">
+            <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Description (Optional)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Upload Document</label>
                 <input
-                  type="text"
-                  value={fileDescription}
-                  onChange={(e) => setFileDescription(e.target.value)}
+                  type="file"
+                  onChange={handleFileUpload}
+                  disabled={uploading}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                  placeholder="Document description..."
                 />
+                <p className="text-xs text-gray-500 mt-1">Max file size: 10MB | Total per claim: 50MB</p>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Document Type</label>
-                <select
-                  value={fileType}
-                  onChange={(e) => setFileType(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                >
-                  <option value="PoliceReport">Police Report</option>
-                  <option value="Photo">Photo</option>
-                  <option value="Estimate">Estimate</option>
-                  <option value="Invoice">Invoice</option>
-                  <option value="MedicalReport">Medical Report</option>
-                  <option value="Correspondence">Correspondence</option>
-                  <option value="Contract">Contract</option>
-                  <option value="Other">Other</option>
-                </select>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Description (Optional)</label>
+                  <input
+                    type="text"
+                    value={fileDescription}
+                    onChange={(e) => setFileDescription(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                    placeholder="Document description..."
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Document Type</label>
+                  <select
+                    value={fileType}
+                    onChange={(e) => setFileType(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                  >
+                    <option value="PoliceReport">Police Report</option>
+                    <option value="Photo">Photo</option>
+                    <option value="Estimate">Estimate</option>
+                    <option value="Invoice">Invoice</option>
+                    <option value="MedicalReport">Medical Report</option>
+                    <option value="Correspondence">Correspondence</option>
+                    <option value="Contract">Contract</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Documents List */}
         {documents.length === 0 ? (

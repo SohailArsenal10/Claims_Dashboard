@@ -218,16 +218,13 @@ export const claimsApi = {
     if (description) formData.append('description', description);
     if (type) formData.append('type', type);
 
-    return await circuitBreaker.execute(async () => {
-      return await fetchWithRetry(async () => {
-        const response = await api.post(`/claims/${claimId}/documents`, formData, {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        });
-        return response.data;
-      });
+    // Override default Content-Type to let Axios set it with boundary for FormData
+    const response = await api.post(`/claims/${claimId}/documents`, formData, {
+      headers: {
+        'Content-Type': undefined,
+      },
     });
+    return response.data;
   },
 
   getDocuments: async (claimId: number) => {

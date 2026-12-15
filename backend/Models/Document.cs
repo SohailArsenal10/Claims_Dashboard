@@ -4,7 +4,6 @@ public class Document
 {
     public int Id { get; set; }
     public int ClaimId { get; set; }
-    public Claim? Claim { get; set; }
     public string FileName { get; set; } = string.Empty;
     public string FileType { get; set; } = string.Empty;
     public long FileSize { get; set; }

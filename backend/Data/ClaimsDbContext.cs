@@ -91,7 +91,7 @@ public class ClaimsDbContext : DbContext
             .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<Document>()
-            .HasOne(d => d.Claim)
+            .HasOne<Claim>()
             .WithMany(c => c.Documents)
             .HasForeignKey(d => d.ClaimId)
             .OnDelete(DeleteBehavior.Cascade);

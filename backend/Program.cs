@@ -3,6 +3,12 @@ using ClaimsWorkbench.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Configure Kestrel for larger file uploads
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = 50 * 1024 * 1024; // 50MB max request body
+});
+
 // Add services to the container
 builder.Services.AddControllers();
 

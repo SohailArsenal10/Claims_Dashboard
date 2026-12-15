@@ -1132,6 +1132,51 @@ const getErrorMessage = (error) => {
 - Image preview for JPG/PNG files
 - Delete functionality
 
+**File Naming Strategy:**
+
+**Current Approach (GUID):**
+```
+Format: {GUID}{file-extension}
+Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890.pdf
+```
+- **Pros:** Guaranteed uniqueness, no risk of conflicts, simple implementation
+- **Cons:** Not human-readable, difficult to identify files by name in the uploads folder
+- **Original filename** is preserved in the database for display purposes
+
+**Alternative 1: Claim Number + Timestamp + Filename**
+```
+Format: {claimnumber}_{timestamp}_{filename}
+Example: CLM-1234567890_2024-12-15-14-30-45_invoice.pdf
+```
+- **Pros:** Organized by claim, human-readable, no risk of overwrites
+- **Cons:** Longer filenames, requires timestamp generation
+- **Use Case:** Better for file system organization and manual inspection
+
+**Alternative 2: Claim Number + Filename**
+```
+Format: {claimnumber}_{filename}
+Example: CLM-1234567890_invoice.pdf
+```
+- **Pros:** Organized by claim, human-readable, simple
+- **Cons:** **Risk of file overwrites** if same claim has multiple files with same name
+- **Mitigation:** Would need duplicate detection or counter suffix (`_1`, `_2`, etc.)
+- **Use Case:** Good for simple use cases where duplicate filenames are rare
+
+**Decision for This Project:**
+Using **GUID approach** because:
+- Guaranteed uniqueness without additional logic
+- No risk of file overwrites
+- Standard practice for file uploads
+- Original filename preserved in database for display
+- Files are typically accessed through the UI, not directly from the file system
+
+**Production Considerations:**
+In production, consider:
+- **Claim Number + Timestamp + Filename** for better organization
+- **Cloud Storage** (Azure Blob Storage, S3) which can handle naming collisions automatically
+- **File metadata** stored in database for indexing and search
+- **File lifecycle management** for cleanup and archiving
+
 **What NOT to Implement:**
 - ❌ Malware scanning
 - ❌ Cloud storage (Azure Blob Storage, S3)
