@@ -324,14 +324,6 @@ claims-workbench/
 
 This project was developed as a take-home assessment for Chubb Engineering Center of Innovation (CECI) for the Fullstack Developer role.
 
-### Time Spent
-- Planning & Architecture: ~30 minutes
-- Backend Implementation: ~45 minutes
-- Frontend Implementation: ~60 minutes
-- Integration & Testing: ~30 minutes
-- Documentation: ~30 minutes
-- **Total: ~3.5 hours**
-
 ### Key Design Decisions Documented
 - Monolithic vs Microservices architecture
 - Vite vs Create React App
