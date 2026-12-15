@@ -288,10 +288,14 @@ public class ClaimsController : ControllerBase
         {
             var newStatus = Enum.Parse<ClaimStatus>(updateDto.Status);
             
-            if (!ValidTransitions.ContainsKey(oldStatus) || 
-                !ValidTransitions[oldStatus].Contains(newStatus))
+            // Skip validation if status hasn't changed
+            if (newStatus != oldStatus)
             {
-                return BadRequest($"Invalid status transition from {oldStatus} to {newStatus}");
+                if (!ValidTransitions.ContainsKey(oldStatus) || 
+                    !ValidTransitions[oldStatus].Contains(newStatus))
+                {
+                    return BadRequest($"Invalid status transition from {oldStatus} to {newStatus}");
+                }
             }
             
             claim.Status = newStatus;
