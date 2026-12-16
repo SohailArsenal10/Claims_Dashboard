@@ -2,8 +2,8 @@
 
 **Assessment**: Chubb Engineering Center of Innovation (CECI) - Fullstack Developer
 **Scenario**: ProtectYou Insurance - Claims Workbench
-**Date**: 2025-12-15
-**Technology Stack**: .NET 8 (ASP.NET Core Web API) + React (Vite) + SQLite
+**Date**: 2025-12-15 to 2025-12-16
+**Technology Stack**: .NET 10 (ASP.NET Core Web API) + React (Vite) + SQLite
 
 ---
 
@@ -649,6 +649,169 @@ Code is now production-ready with no debug artifacts. Error logging remains for 
 - frontend/src/contexts/ClaimsContext.tsx: Added getClaimById, importSampleData, updated error handling
 - frontend/src/pages/ClaimsDashboard.tsx: Added empty state, sample data import, quick start guide
 - frontend/src/pages/ClaimDetail.tsx: Added getClaimById call, local state for claim
+
+---
+
+## Session 15 - Create Policy, Error Popups, Document Delete Restriction, Deployment Package
+
+### Context
+- User requested Create Policy UI for full CRUD demonstration
+- User requested error popups in addition to top banner errors
+- User requested document delete button to be disabled in view mode
+- User requested deployment package for systems without .NET SDK or Node.js
+- Discussed RBAC for policy management (adjusters should have view-only access in production)
+
+### Create Policy UI Implementation
+
+**Created CreatePolicy.tsx Component:**
+- Full form with fields:
+  - Policy Number (required)
+  - Policy Holder Name (required)
+  - Type (Motor, Property, Liability)
+  - Market (US, UK, CA, AU, SG, HK)
+  - Effective Date (required)
+  - Expiration Date (required)
+  - Coverage Limit (required)
+- Error handling with alert popup
+- Success alert on creation
+- Navigation back to Policies Dashboard
+
+**Added Route:**
+- `/policies/new` route in App.tsx
+- "Create Policy" button in PoliciesDashboard
+
+### Error Popup Implementation
+
+**Create Claim:**
+- Added alert() popup when error occurs
+- Shows specific error message from backend
+- In addition to top banner error display
+
+**Create Policy:**
+- Added alert() popup when error occurs
+- Shows specific error message from backend
+- In addition to top banner error display
+
+### Document Delete Restriction
+
+**Problem:** Delete button was always active, allowing deletion in view mode
+
+**Solution:**
+- Added `disabled={!isEditing}` to Delete button
+- Button shows as grayed out when not in edit mode
+- Button shows as red and active when in edit mode
+- Download button remains always active (users should always be able to download)
+
+### TypeScript Compilation Fixes
+
+**Fixed Errors:**
+- Removed unused `useEffect` import from ClaimsContext.tsx
+- Changed ReactNode to type-only import (`type ReactNode`)
+- Removed unused `loading` variable from ClaimDetail.tsx
+- Removed unused `previewUrl` variable from ClaimDetail.tsx
+- Removed unused `handleResetFilters` function from ClaimsDashboard.tsx
+- Removed unused `handleStatusToggle` function from ClaimsDashboard.tsx
+- Removed unused `setSelectedStatuses` state from ClaimsDashboard.tsx
+
+### RBAC Documentation
+
+**Added to OUTOFSCOPE.md - Policy Management RBAC Section:**
+- Documents that in production, claims adjusters should have view-only access to policies
+- Underwriters and Admins should have full policy management
+- Compliance Officers have read-only audit access
+- Production code examples with [Authorize] attributes
+- Business justification for RBAC restrictions
+
+**Added to UI:**
+- Warning note in PolicyDetail.tsx page header
+- Warning note in CreatePolicy.tsx page header
+- Both notes reference OUTOFSCOPE.md for details
+
+### Deployment Package Creation
+
+**Option 1: Self-Contained Backend Executable**
+- Command: `dotnet publish -c Release -r win-x64 --self-contained true -o deploy/backend`
+- Result: ClaimsWorkbench.Api.exe (~100MB)
+- No .NET SDK required on target system
+- Includes all runtime dependencies
+
+**Option 2: Pre-Built Frontend Static Files**
+- Command: `npm run build`
+- Result: dist/ folder with optimized HTML/CSS/JS
+- Can be served by any web server (IIS, nginx, Apache, Python http.server)
+- No Node.js required on target system
+
+**Option 3: Zip Package with Setup Script**
+- Created deploy/ folder structure:
+  - backend/ClaimsWorkbench.Api.exe (self-contained)
+  - frontend/ (static files)
+  - start.bat (setup script)
+  - README.md (deployment instructions)
+- Created claims-workbench-v1.0.0-deployment.zip
+- Added deploy/ to .gitignore (excludes built binaries)
+
+**Setup Script (start.bat):**
+- Checks if backend is already running
+- Starts backend if not running
+- Provides instructions for starting frontend with various web servers:
+  - Python http.server
+  - Node.js serve
+  - IIS
+  - Any static file server
+
+**Deployment README (deploy/README.md):**
+- System requirements
+- Quick start instructions
+- Manual startup instructions
+- Configuration details
+- Troubleshooting guide
+- Security notes (demo vs production)
+
+### Documentation Updates
+
+**README.md - Deployment Options Section:**
+- Added Deployment Options section
+- Documented all 3 implemented options
+- Explained when to use each option
+- Referenced deploy/ folder for instructions
+
+**EDGECASES.md - Deployment Options Section:**
+- Added section 17: Deployment Options
+- Documented Options 1-3 with pros/cons
+- Documented Option 4 (Docker) as future enhancement
+- Business rules for assessment vs development vs production
+
+**OUTOFSCOPE.md - Policy Management RBAC Section:**
+- Added comprehensive RBAC documentation
+- Documented role-based access control for policies
+- Production code examples with [Authorize] attributes
+- Business justification for restrictions
+
+### Files Changed
+- frontend/src/pages/CreatePolicy.tsx: New file - Create Policy UI component
+- frontend/src/App.tsx: Added /policies/new route
+- frontend/src/pages/PoliciesDashboard.tsx: Added "Create Policy" button
+- frontend/src/pages/CreateClaim.tsx: Added alert() popup for errors
+- frontend/src/pages/ClaimDetail.tsx: Disabled delete button in view mode
+- frontend/src/contexts/ClaimsContext.tsx: Fixed TypeScript imports
+- frontend/src/pages/ClaimsDashboard.tsx: Removed unused functions
+- deploy/backend/: Self-contained backend executable
+- deploy/frontend/: Pre-built frontend static files
+- deploy/start.bat: Setup script
+- deploy/README.md: Deployment instructions
+- README.md: Added Deployment Options section
+- EDGECASES.md: Added Deployment Options section
+- OUTOFSCOPE.md: Added Policy Management RBAC section
+- .gitignore: Added deploy/ folder
+
+### Commits
+- c282c55: Add Create Policy UI, error popups, document delete restriction, and deployment package
+
+### Next Steps
+- Create GitHub Release v1.0.0 with deployment package
+- Tag pushed to GitHub
+- Deployment zip ready for attachment
+- Assessment ready for submission
 - frontend/src/pages/CreateClaim.tsx: Fixed error message display
 - backend/Data/DbSeeder.cs: Updated policy names to generic names
 - EDGECASES.md: Updated with Phase 2 implementation details
