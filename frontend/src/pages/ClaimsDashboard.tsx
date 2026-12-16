@@ -51,20 +51,6 @@ const ClaimsDashboard: React.FC = () => {
     fetchClaims(params);
   };
 
-  const handleResetFilters = () => {
-    setFilterStatus('');
-    setFilterAssignedTo('');
-    setFilterPolicy('');
-    setFilterType('');
-    fetchClaims({ page: 1, pageSize: localPageSize });
-  };
-
-  const handleStatusToggle = (status: string) => {
-    setSelectedStatuses(prev =>
-      prev.includes(status) ? prev.filter(s => s !== status) : [...prev, status]
-    );
-  };
-
   const totalPages = Math.ceil((totalCount || claims.length) / localPageSize);
 
   const handleDelete = async (id: number) => {

@@ -5,6 +5,7 @@ import ClaimDetail from './pages/ClaimDetail';
 import CreateClaimForm from './pages/CreateClaim';
 import PoliciesDashboard from './pages/PoliciesDashboard';
 import PolicyDetail from './pages/PolicyDetail';
+import CreatePolicy from './pages/CreatePolicy';
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
           <Routes>
             <Route path="/" element={<ClaimsDashboard />} />
             <Route path="/policies" element={<PoliciesDashboard />} />
+            <Route path="/policies/new" element={<CreatePolicy />} />
             <Route path="/policies/:id" element={<PolicyDetail />} />
             <Route path="/claims/:id" element={<ClaimDetail />} />
             <Route path="/claims/new" element={<CreateClaimForm />} />

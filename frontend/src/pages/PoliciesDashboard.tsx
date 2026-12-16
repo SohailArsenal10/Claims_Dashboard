@@ -79,12 +79,20 @@ const PoliciesDashboard: React.FC = () => {
           <h1 className="text-3xl font-bold text-gray-900">Policies</h1>
           <p className="text-gray-600 mt-1">Manage insurance policies</p>
         </div>
-        <button
-          onClick={() => navigate('/')}
-          className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition"
-        >
-          Back to Claims
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={() => navigate('/')}
+            className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition"
+          >
+            Back to Claims
+          </button>
+          <button
+            onClick={() => navigate('/policies/new')}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
+          >
+            Create Policy
+          </button>
+        </div>
       </div>
 
       {error && (

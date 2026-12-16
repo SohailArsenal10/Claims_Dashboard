@@ -10,25 +10,22 @@
 ## Session 1 - Initial Discussion & Architecture Decisions
 
 ### Context Provided
-- User mentioned "Fulfillment Digital Hub Overview and Architecture" session where REST APIs are used for OOELandscape (not GraphQL)
-- This is a take-home assessment, separate from FDH work
+- This is a take-home assessment
 - Assessment document uploaded in misc folder and converted to document.txt
 
 ### User Requirements
-1. Two branches needed:
+1. One branch needed:
    - `main`: Generic implementation (best practices, clean architecture)
-   - `fulfillment-workbench`: Alternative approach based on existing FWB patterns
-2. Focus on generic implementation first, then fulfillment-workbench branch
+2. Focus on generic implementation
 3. Parallel AI Working Journal reviewed at each step
 4. Walkthrough presentation at the end
 5. Use .NET/React architecture
 
 ### Clarifying Questions Asked
-1. **Experience level**: User responded "intermediate" with .NET and React
-2. **Database preference**: User asked for recommendation for local dev (no active DB available)
-3. **Time availability**: User has until tomorrow to submit
-4. **Starting point**: Start completely fresh with incremental development
-5. **Scope**: Minimal workbench initially, then consider new features
+1. **Database preference**: User asked for recommendation for local dev (no active DB available)
+2. **Time availability**: User has until tomorrow to submit
+3. **Starting point**: Start completely fresh with incremental development
+4. **Scope**: Minimal workbench initially, then consider new features
 
 ### Architecture Decisions Made
 
@@ -57,15 +54,15 @@
 - Assessment team can just clone repo and run - no infrastructure setup
 - Ideal for assessment scenarios
 
-#### Frontend Architecture Decision: NOT using FWB pattern
-**Analysis of FWB_External/FWB_MFE**:
+#### Frontend Architecture Decision: NOT using DELL FWB(Fulfillment Workbench) pattern
+**Analysis of DELL FWB_External/DELL FWB_MFE**:
 - Uses Luigi Client (micro-frontend shell framework)
 - Requires Dell Design System (@dds/react) with Artifactory access
 - Requires FWB shell to be running locally
 - Over-engineered for standalone assessment
 
 **Why not suitable**:
-- Assessment team would need entire FWB infrastructure
+- Assessment team would need entire DELL FWB infrastructure
 - Micro-frontend architecture is overkill for single-domain workbench
 - External dependencies (Artifactory, proxy configuration) create barriers
 - Assessment asks for simple fullstack app that runs locally
@@ -312,106 +309,8 @@ Based on assessment guiding questions:
 - **Resolution**: Deleted the file using `rm -f nul`
 - Line ending warnings (LF vs CRLF) - not blocking, Windows default behavior
 
----
 
-## Session 6 - Walkthrough Preparation
-
-### Walkthrough Structure (15-20 minutes presentation)
-
-#### 1. Introduction (2 minutes)
-- Brief self-introduction
-- Overview of the Claims Workbench application
-- Technology stack summary
-
-#### 2. Architecture & Design Decisions (5 minutes)
-- **Monolithic vs Microservices**: Why monolithic for this scope
-- **Vite vs CRA**: Modern tooling choice
-- **SQLite vs SQL Server**: Local development simplicity
-- **Context API vs Redux**: Appropriate state management
-- **REST vs GraphQL**: Consistent with FDH patterns
-
-#### 3. Live Demo (5 minutes)
-- Show claims dashboard with filtering
-- Create a new claim with claimants
-- View and edit claim details
-- Show status change with event logging
-- Demonstrate policy management
-
-#### 4. Code Highlights (3 minutes)
-- Backend: Clean architecture with Controllers → DTOs → Models
-- Frontend: Context API for state management
-- Database: Entity Framework with automatic seeding
-- API: RESTful design with proper HTTP semantics
-
-#### 5. Known Gaps & Future Work (3 minutes)
-- Document management (file upload)
-- Advanced filtering and search
-- Claim workflow automation
-- Reporting and analytics
-- Authentication and authorization
-- Testing (unit, integration, E2E)
-- Microservice decomposition
-
-#### 6. AI Collaboration (2 minutes)
-- How AI was used throughout development
-- Key decisions where AI was challenged/overridden
-- AI Working Journal documentation
-
-### Anticipated Questions & Answers
-
-**Q: Why not use microservices?**
-A: Single domain (insurance claims) with tightly coupled entities. Microservices would add complexity (service discovery, inter-service communication, distributed transactions) without value for this scope. Well-structured monolith can be split later if needed.
-
-**Q: Why SQLite instead of SQL Server?**
-A: No server installation needed, single file database, perfect for local development and assessment scenarios. Assessment team can clone repo and run immediately without infrastructure setup.
-
-**Q: Why Vite instead of Create React App?**
-A: CRA is deprecated/legacy. Vite is modern, actively maintained, 10-100x faster dev server, first-class TypeScript support, simpler configuration. Shows current knowledge of React ecosystem.
-
-**Q: How would you handle authentication in production?**
-A: JWT tokens with OAuth2/OIDC integration. Role-based access control for different user types (adjusters, managers, admins). Audit logging for all user actions.
-
-**Q: How would you scale this application?**
-A: First: Add caching (Redis), optimize database queries, add pagination. Then: Consider microservice decomposition if domain boundaries emerge. Use API Gateway for routing. Implement CI/CD pipeline for deployment.
-
-**Q: What about testing?**
-A: With more time, I would add:
-- Unit tests for backend controllers and services (xUnit)
-- Integration tests for API endpoints
-- Component tests for React components (React Testing Library)
-- E2E tests with Playwright or Cypress
-
-**Q: How would you handle real-time updates?**
-A: SignalR for real-time claim status updates. Live dashboard refresh when claims are modified. WebSocket connections for collaborative features.
-
-**Q: What's your approach to error handling?**
-A: Global exception handling middleware in backend. User-friendly error messages in frontend. Proper HTTP status codes. Logging for debugging and monitoring.
-
-### Trade-offs Owned
-
-**Scope Trade-offs**:
-- Prioritized core CRUD over advanced features (reporting, analytics)
-- Chose simple state management (Context API) over Redux
-- No authentication/authorization - out of scope for assessment
-- No file upload for documents - UI placeholder only
-
-**Technology Trade-offs**:
-- SQLite over SQL Server - simplicity over production readiness
-- Monolithic over microservices - speed over scalability
-- REST over GraphQL - familiarity over flexibility
-- Tailwind over custom CSS - speed over design uniqueness
-
-**Quality Trade-offs**:
-- No automated tests - focused on working application
-- Basic error handling - not comprehensive
-- Limited validation - server-side validation minimal
-- No deployment pipeline - local execution only
-
-These trade-offs are intentional given the 2-3 hour time constraint. Production-ready implementation would address these gaps.
-
----
-
-## Session 7 - Bug Fix: Tailwind CSS PostCSS Integration
+## Session 6 - Bug Fix: Tailwind CSS PostCSS Integration
 
 ### Issue Encountered
 Frontend failed to start with error:
@@ -445,7 +344,7 @@ Frontend server now starts successfully on http://localhost:5173
 
 ---
 
-## Session 8 - Bug Fix: Naming Conflict in CreateClaim Component
+## Session 7 - Bug Fix: Naming Conflict in CreateClaim Component
 
 ### Issue Encountered
 Frontend displayed a blank page with console error:
@@ -481,7 +380,7 @@ Frontend now renders correctly with Claims Dashboard visible
 
 ---
 
-## Session 9 - Debugging Session: Frontend Blank Page Issue
+## Session 8 - Debugging Session: Frontend Blank Page Issue
 
 ### Issue Encountered
 Frontend displayed a blank page after initial implementation. Multiple cascading issues prevented the application from rendering.
@@ -540,7 +439,7 @@ Application now successfully displays Claims Dashboard with 3 sample claims. Use
 
 ---
 
-## Session 10 - Clean Up Debug Code
+## Session 9 - Clean Up Debug Code
 
 ### Actions Taken
 - Removed test banner from App.tsx (blue "Claims Workbench - Test" banner)
@@ -565,7 +464,7 @@ Code is now production-ready with no debug artifacts. Error logging remains for 
 
 ---
 
-## Session 11 - Edge Cases Discussion & Documentation
+## Session 10 - Edge Cases Discussion & Documentation
 
 ### Actions Taken
 - Created EDGECASES.md file documenting 15 edge cases
@@ -618,7 +517,7 @@ Code is now production-ready with no debug artifacts. Error logging remains for 
 
 ---
 
-## Session 13 - Updated Edge Cases Implementation Guidance
+## Session 11 - Updated Edge Cases Implementation Guidance
 
 ### Actions Taken
 - Reviewed edge cases implementation priorities with user
@@ -671,7 +570,7 @@ Code is now production-ready with no debug artifacts. Error logging remains for 
 
 ---
 
-## Session 14 - Phase 2 Implementation (API Error Handling & Empty State)
+## Session 12 - Phase 2 Implementation (API Error Handling & Empty State)
 
 ### Actions Taken
 - Implemented API error handling with retry logic and circuit breaker
@@ -772,7 +671,7 @@ Code is now production-ready with no debug artifacts. Error logging remains for 
 
 ---
 
-## Session 15 - Phase 3 Implementation (Document Upload, Pagination, Basic Filtering)
+## Session 13 - Phase 3 Implementation (Document Upload, Pagination, Basic Filtering)
 
 ### Actions Taken
 - Implemented Document Upload feature with file size and type validation

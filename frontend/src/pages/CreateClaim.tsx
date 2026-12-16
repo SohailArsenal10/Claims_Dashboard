@@ -56,6 +56,7 @@ const CreateClaimForm: React.FC = () => {
     e.preventDefault();
     if (!formData.policyId) {
       setError('Please select a policy');
+      alert('Error: Please select a policy');
       return;
     }
 
@@ -68,6 +69,7 @@ const CreateClaimForm: React.FC = () => {
       // Use the specific error message from the backend
       const errorMessage = err.response?.data || 'Failed to create claim';
       setError(errorMessage);
+      alert(`Error: ${errorMessage}`);
       console.error('Error creating claim:', err);
     } finally {
       setLoading(false);

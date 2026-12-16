@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, type ReactNode } from 'react';
 import { claimsApi, policiesApi, getErrorMessage } from '../services/api';
 
 interface Document {

@@ -6,6 +6,9 @@
 # Uploads
 backend/uploads/
 
+# Deployment package
+deploy/
+
 # .NET
 bin/
 obj/

@@ -47,7 +47,7 @@ interface UpdateClaim {
 const ClaimDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { claims, getClaimById, updateClaim, loading, error, uploadDocument, getDocuments, deleteDocument } = useClaims();
+  const { claims, getClaimById, updateClaim, error, uploadDocument, getDocuments, deleteDocument } = useClaims();
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState<UpdateClaim>({});
   const [localClaim, setLocalClaim] = useState<Claim | null>(null);
@@ -55,7 +55,6 @@ const ClaimDetail: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [fileDescription, setFileDescription] = useState('');
   const [fileType, setFileType] = useState('Other');
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const claim = localClaim || claims.find((c) => c.id === parseInt(id || '0'));
 
@@ -469,7 +468,12 @@ const ClaimDetail: React.FC = () => {
                   </button>
                   <button
                     onClick={() => handleDeleteDocument(doc.id)}
-                    className="px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700"
+                    disabled={!isEditing}
+                    className={`px-3 py-1 text-white text-sm rounded ${
+                      isEditing
+                        ? 'bg-red-600 hover:bg-red-700'
+                        : 'bg-gray-400 cursor-not-allowed'
+                    }`}
                   >
                     Delete
                   </button>

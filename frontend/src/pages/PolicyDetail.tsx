@@ -109,6 +109,9 @@ const PolicyDetail: React.FC = () => {
           ← Back to Policies
         </button>
         <h1 className="text-3xl font-bold text-gray-900">Policy Details</h1>
+        <p className="text-sm text-yellow-600 mt-1">
+          ⚠️ Demo Mode: In production, policy management would be restricted to underwriters/admins only. Claims adjusters would have view-only access. (See OUTOFSCOPE.md for details)
+        </p>
       </div>
 
       <div className="bg-white shadow rounded-lg p-6">

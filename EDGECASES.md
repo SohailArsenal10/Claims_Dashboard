@@ -40,8 +40,10 @@ if (DateTime.Now > gracePeriod)
 ## 2. Status Transition Rules
 
 **Current Implementation:**
-- Any status can transition to any other status
-- No workflow enforcement
+- ✅ Status transition validation implemented
+- Valid transitions enforced based on workflow
+- Skip validation when status hasn't changed (prevents false errors on save)
+- Valid transitions defined in ClaimsController.cs
 
 **Edge Case:**
 - User changes status from "Closed" back to "Submitted"
@@ -82,8 +84,10 @@ if (!ValidTransitions.ContainsKey(oldStatus) ||
 ## 3. Data Validation - Future Dates
 
 **Current Implementation:**
-- No validation - incident date can be in the future
-- No validation - reported date can be in the future
+- ✅ Incident date cannot be in the future
+- ✅ Reported date cannot be before incident date
+- ✅ Server-side validation in ClaimsController.cs
+- ✅ User-friendly error messages returned to frontend
 
 **Edge Case:**
 - User sets incident date to tomorrow
@@ -134,8 +138,10 @@ if (createDto.ReportedDate - createDto.IncidentDate > maxReportingDelay)
 ## 4. Policy Deletion with Claims
 
 **Current Implementation:**
-- Cannot delete policy if it has associated claims
-- Hard delete (permanent removal)
+- ✅ Soft delete for policies with associated claims
+- ✅ Hard delete for policies without claims
+- ✅ 30-day scheduled deletion for soft-deleted policies
+- ✅ Email notification before permanent deletion (documented in logs)
 
 **Edge Case:**
 - User tries to delete policy with claims
@@ -263,9 +269,10 @@ private string GenerateClaimNumber()
 ## 6. Financial Validation
 
 **Current Implementation:**
-- No validation - estimated loss can be negative
-- No validation - estimated loss can exceed policy coverage
-- No validation - reserved amount can exceed estimated loss
+- ✅ Estimated loss cannot be negative
+- ✅ Estimated loss cannot exceed policy coverage limit
+- ✅ Reserved amount cannot exceed estimated loss
+- ✅ Server-side validation with specific error messages
 
 **Edge Case:**
 - User enters negative estimated loss
@@ -386,8 +393,12 @@ public async Task<IActionResult> UpdateClaim(int id, UpdateClaimDto updateDto)
 ## 8. Empty State Handling
 
 **Current Implementation:**
-- Shows "No claims found" message
-- Helpful for new users
+- ✅ Shows empty state with emoji icon
+- ✅ "No claims yet" message
+- ✅ "Create Your First Claim" button
+- ✅ "Import Sample Data" button with confirmation dialog
+- ✅ Quick Start Guide (collapsed by default, accessible via Help button)
+- ✅ Quick Start Guide only shown when claims exist
 
 **Edge Case:**
 - New user with no data
@@ -423,8 +434,10 @@ public async Task<IActionResult> UpdateClaim(int id, UpdateClaimDto updateDto)
 ## 9. API Error Handling
 
 **Current Implementation:**
-- Basic try-catch with user-friendly error messages
-- Console.error for debugging
+- ✅ Retry logic for POST calls (3 attempts with exponential backoff)
+- ✅ Circuit breaker for POST calls (60-second timeout)
+- ✅ User-friendly error messages extracted from backend response
+- ✅ Error state in context with global error display
 
 **Edge Case:**
 - Backend is down
@@ -485,7 +498,16 @@ class CircuitBreaker {
 ## 10. Document Upload
 
 **Current Implementation:**
-- Document entity exists but no upload functionality
+- ✅ File upload functionality implemented
+- ✅ File size limits: 10MB per file, 50MB total per claim
+- ✅ File type validation (case-insensitive): PDF, JPG, PNG, DOC, DOCX, XLS, XLSX, TXT, ZIP, RAR, TIFF, BMP, GIF
+- ✅ Local file storage in `uploads/` folder
+- ✅ Only metadata stored in database (file path, size, type, etc.)
+- ✅ Upload UI with description and document type selection
+- ✅ Document list with download button
+- ✅ Image preview for JPG/PNG files
+- ✅ Delete functionality
+- ✅ Upload section only visible in Edit mode
 
 **Edge Case:**
 - User uploads 100MB file
@@ -621,8 +643,13 @@ public async Task<ActionResult<IEnumerable<ClaimDto>>> GetClaims()
 ## 12. Pagination
 
 **Current Implementation:**
-- Returns all claims in one response
-- Suitable for small datasets
+- ✅ Page-based pagination (skip/take)
+- ✅ Default page size: 10 claims per page
+- ✅ Page size options: 10, 25, 50, 100
+- ✅ Server-side filtering to reduce result set
+- ✅ Traditional pagination with page numbers (1, 2, 3...)
+- ✅ 100 sample claims added to demonstrate pagination
+- ✅ CORS headers exposed for x-total-count and x-page-size
 
 **Edge Case:**
 - 10,000 claims in database
@@ -674,7 +701,13 @@ public async Task<ActionResult<PagedResult<ClaimDto>>> GetClaims(
 ## 13. Search & Advanced Filtering
 
 **Current Implementation:**
-- Basic filtering by status, assignedTo, policyId
+- ✅ Basic filtering with single-select status dropdown
+- ✅ Assigned to text input filter (case-insensitive partial match with trimming)
+- ✅ Policy dropdown filter
+- ✅ Type dropdown filter
+- ✅ 4-column grid layout for filters
+- ✅ Filter and Clear buttons
+- ✅ Server-side filtering with LINQ queries
 
 **Edge Case:**
 - Adjuster needs to find claim by claim number
@@ -748,7 +781,55 @@ public async Task<ActionResult<IEnumerable<ClaimDto>>> SearchClaims(
 
 ---
 
-## 14. Audit Trail Completeness
+## 14. Policy Management
+
+**Current Implementation:**
+- ✅ PoliciesDashboard page with table view of all policies
+- ✅ PolicyDetail page with view, edit, and delete functionality
+- ✅ Policy information display (Policy Number, Policy Holder, Type, Market, Coverage Limit)
+- ✅ Status badges (Active/Inactive)
+- ✅ Claim count display per policy
+- ✅ Soft delete for policies with associated claims
+- ✅ Hard delete for policies without claims
+- ✅ Navigation between claims and policies
+- ✅ Edit mode for updating policy details
+
+**Edge Case:**
+- User tries to delete a policy that has associated claims
+- User tries to edit an inactive policy
+- User tries to create a policy with duplicate policy number
+
+**Production Implementation:**
+```csharp
+// Policy number uniqueness validation
+if (await _context.Policies.AnyAsync(p => p.PolicyNumber == createDto.PolicyNumber))
+{
+    return BadRequest("Policy number already exists");
+}
+
+// Policy cannot be edited if inactive and has claims
+if (!policy.IsActive && await _context.Claims.AnyAsync(c => c.PolicyId == policy.Id))
+{
+    return BadRequest("Cannot edit inactive policy with associated claims");
+}
+
+// Audit logging for policy changes
+_logger.LogInformation("Policy {PolicyId} updated by {UserId}. Changes: {Changes}", 
+    policy.Id, userId, JsonSerializer.Serialize(changes));
+```
+
+**Business Rules to Consider:**
+- Policy number uniqueness enforcement
+- Policy versioning for tracking changes
+- Policy renewal workflow
+- Policy expiration notifications
+- Policy holder verification
+- Coverage limit validation
+- Market-specific policy rules
+
+---
+
+## 15. Audit Trail Completeness
 
 **Current Implementation:**
 - Only logs status changes automatically
@@ -820,7 +901,7 @@ public class AuditLog
 
 ---
 
-## 15. Database Migration Strategy
+## 16. Database Migration Strategy
 
 **Current Implementation:**
 - Uses `EnsureCreated()` - creates schema on startup
@@ -857,6 +938,145 @@ dotnet ef migrations script
 
 ---
 
+## 17. Deployment Options
+
+**Current Implementation:**
+- Requires .NET SDK and Node.js for development
+- Built for local development with hot reload
+- Source code required to run
+
+**Edge Case:**
+- Deployment to another system without development tools
+- Assessment team needs to run without complex infrastructure
+- Need portable distribution for evaluation
+
+**Deployment Options:**
+
+### Option 1: Self-Contained Backend Executable (Implemented)
+
+**Description:** Compile backend as a standalone Windows executable with all dependencies bundled.
+
+**Implementation:**
+```bash
+dotnet publish -c Release -r win-x64 --self-contained true -o deploy/backend
+```
+
+**Pros:**
+- No .NET SDK required on target system
+- Single executable - easy to distribute
+- Includes all runtime dependencies
+- Can run on any Windows system
+
+**Cons:**
+- Platform-specific (Windows only)
+- Larger file size (~100MB+)
+- Need separate builds for each platform (Linux, macOS)
+
+**Use Case:** Quick deployment to Windows systems for evaluation/demo
+
+### Option 2: Pre-Built Frontend Static Files (Implemented)
+
+**Description:** Build frontend as static HTML/CSS/JS files that can be served by any web server.
+
+**Implementation:**
+```bash
+cd frontend
+npm run build
+# Output in dist/ folder
+```
+
+**Pros:**
+- No Node.js required on target system
+- Can be served by any web server (IIS, nginx, Apache, Python http.server)
+- Fast loading with optimized bundles
+- CDN-ready
+
+**Cons:**
+- Requires a web server (not just double-click)
+- Need to configure API proxy or update API URL
+
+**Use Case:** Production deployment with standard web servers
+
+### Option 3: Zip Package with Setup Script (Implemented)
+
+**Description:** Combine self-contained backend, pre-built frontend, and setup script in a zip package.
+
+**Implementation:**
+- Package structure:
+  ```
+  deploy/
+  ├── backend/
+  │   └── ClaimsWorkbench.Api.exe (self-contained)
+  ├── frontend/
+  │   ├── index.html
+  │   └── assets/ (CSS, JS)
+  ├── start.bat (setup script)
+  └── README.md (deployment instructions)
+  ```
+
+**Pros:**
+- Single zip file for distribution
+- Includes everything needed to run
+- Setup script automates startup
+- Clear instructions for users
+
+**Cons:**
+- Manual process to create package
+- Need to rebuild when code changes
+
+**Use Case:** Assessment submission, demo distribution
+
+### Option 4: Docker Image (Future Enhancement - Not Implemented)
+
+**Description:** Containerize the application with Docker for consistent environments.
+
+**Implementation:**
+```dockerfile
+# Backend Dockerfile
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+WORKDIR /app
+COPY backend/publish .
+ENTRYPOINT ["dotnet", "ClaimsWorkbench.Api.dll"]
+
+# Frontend Dockerfile
+FROM node:18-alpine AS build
+WORKDIR /app
+COPY frontend/package*.json ./
+RUN npm install
+COPY frontend/ ./
+RUN npm run build
+FROM nginx:alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+```
+
+**Pros:**
+- Consistent environments across dev/staging/production
+- Easy scaling with orchestration (Kubernetes, Docker Swarm)
+- Versioned deployments with rollback capability
+- Industry standard for production
+
+**Cons:**
+- Requires Docker installation
+- Adds complexity for local evaluation
+- Overkill for simple assessment
+
+**Use Case:** Production deployment with orchestration
+
+**Production Considerations:**
+In production, use:
+- **Docker containers** for consistent environments
+- **CI/CD pipeline** to build and deploy images
+- **Container registry** (Docker Hub, Azure Container Registry)
+- **Orchestration** (Kubernetes, Docker Swarm, AWS ECS)
+
+**Business Rules to Consider:**
+- Assessment: Use Options 1-3 for easy evaluation
+- Development: Use source code with SDKs for hot reload
+- Production: Use Docker with CI/CD pipeline
+- Multi-platform: Build separate executables for Windows, Linux, macOS
+
+---
+
 ## Summary Table
 
 | Edge Case | Current Status | Priority | Complexity | Implementation Decision |
@@ -877,412 +1097,3 @@ dotnet ef migrations script
 | Audit Trail Completeness | Partial (status only) | High | Medium | DONT - Not implementing (full field logging, immutable log) |
 | Database Migration Strategy | Basic (EnsureCreated) | High | Medium | DONT - Not implementing (EF migrations) |
 | Monitoring (Splunk/Dynatrace/Grafana) | Not implemented | High | High | DONT - Not implementing |
-
----
-
-## Implementation Priority
-
-**Phase 1 (Completed):**
-1. ✅ Policy Expiration Validation
-2. ✅ Status Transition Rules
-3. ✅ Data Validation - Future Dates
-4. ✅ Policy Deletion (Soft Delete)
-5. ✅ Claim Number Uniqueness (GUID-based)
-6. ✅ Financial Validation
-
-**Phase 2 (To Implement):**
-1. API Error Handling - DO:
-   - Add retry logic with exponential backoff
-   - Show specific error messages (network error, server error, timeout)
-   - Implement circuit breaker pattern to prevent cascading failures
-   - DONT: Add offline support (cache data, queue operations)
-   - DONT: Add error logging to monitoring system (e.g., Application Insights)
-
-2. Empty State Handling - DO:
-   - Add onboarding/tutorial for new users
-   - Provide sample data import option
-   - Show a "Create your first claim" call-to-action
-   - Add quick-start guide in the empty state
-
-**Phase 3 (Not Implementing - DONT):**
-1. Concurrent Edits (Optimistic Locking) - DONT
-2. Authentication & Authorization - DONT
-3. Audit Trail Completeness (full implementation) - DONT
-4. Database Migration Strategy (EF migrations) - DONT
-5. Document Upload - DONT
-6. Pagination - DONT
-7. Search & Advanced Filtering - DONT
-8. Monitoring (Splunk, Dynatrace, Grafana) - DONT
-
----
-
-## Phase 2 Implementation Details
-
-### API Error Handling (DO)
-
-**Current Implementation:**
-- Basic try-catch with generic error messages
-- Console.error for debugging
-- No retry logic
-- No circuit breaker
-
-**What to Implement:**
-
-```typescript
-// Retry logic with exponential backoff
-const fetchWithRetry = async (fn, maxRetries = 3) => {
-  for (let i = 0; i < maxRetries; i++) {
-    try {
-      return await fn();
-    } catch (error) {
-      if (i === maxRetries - 1) throw error;
-      await new Promise(resolve => setTimeout(resolve, Math.pow(2, i) * 1000));
-    }
-  }
-};
-
-// Circuit breaker pattern
-class CircuitBreaker {
-  private failureCount = 0;
-  private lastFailureTime = 0;
-  private state = 'closed'; // closed, open, half-open
-  
-  async execute(fn) {
-    if (this.state === 'open') {
-      if (Date.now() - this.lastFailureTime > 60000) {
-        this.state = 'half-open';
-      } else {
-        throw new Error('Circuit breaker is open');
-      }
-    }
-    
-    try {
-      const result = await fn();
-      this.onSuccess();
-      return result;
-    } catch (error) {
-      this.onFailure();
-      throw error;
-    }
-  }
-}
-
-// Specific error messages
-const getErrorMessage = (error) => {
-  if (error.code === 'ERR_NETWORK') return 'Network error - please check your connection';
-  if (error.response?.status === 500) return 'Server error - please try again later';
-  if (error.code === 'ECONNABORTED') return 'Request timed out - please try again';
-  return 'An error occurred - please try again';
-};
-```
-
-**What NOT to Implement:**
-- ❌ Offline support (cache data, queue operations)
-- ❌ Error logging to monitoring system (Application Insights, Splunk, Dynatrace, Grafana)
-
----
-
-### Empty State Handling (DO)
-
-**Current Implementation:**
-- Shows "No claims found" message
-- Basic empty state handling
-
-**What to Implement:**
-
-```typescript
-// Enhanced empty state with onboarding
-{claims.length === 0 && (
-  <div className="text-center py-12">
-    <div className="text-6xl mb-4">📋</div>
-    <h3 className="text-xl font-semibold text-gray-900 mb-2">No claims yet</h3>
-    <p className="text-gray-600 mb-6">Get started by creating your first claim</p>
-    
-    <button onClick={() => navigate('/claims/new')} className="...">
-      Create Your First Claim
-    </button>
-    
-    <button onClick={() => importSampleData()} className="...">
-      Import Sample Data
-    </button>
-    
-    <div className="mt-8 p-4 bg-blue-50 rounded-lg">
-      <h4 className="font-semibold text-blue-900 mb-2">Quick Start Guide</h4>
-      <ol className="text-left text-sm text-blue-800">
-        <li>Select a policy from the dropdown</li>
-        <li>Enter claim details (type, date, description)</li>
-        <li>Add claimants if applicable</li>
-        <li>Submit to create the claim</li>
-      </ol>
-    </div>
-  </div>
-)}
-```
-
-**What to Implement:**
-- ✅ Onboarding/tutorial for new users
-- ✅ Sample data import option
-- ✅ "Create your first claim" call-to-action
-- ✅ Quick-start guide in the empty state
-
----
-
-## Phase 3 - Not Implementing (DONT)
-
-### Concurrent Edits (Optimistic Locking) - DONT
-
-**Reason:** Not implementing for this assessment scope. Would require:
-- Adding RowVersion field to entities
-- 409 Conflict handling
-- User refresh prompts
-- Database transaction management
-
----
-
-### Authentication & Authorization - DONT
-
-**Reason:** Not implementing for this assessment scope. Would require:
-- JWT or OAuth2 authentication
-- Role-based access control (RBAC)
-- User management system
-- Audit logging for all user actions
-- Session management
-
----
-
-### Audit Trail Completeness - DONT
-
-**Reason:** Not implementing full audit trail. Current implementation logs status changes only. Full implementation would require:
-- Log all field changes (before/after values)
-- Log who made the change (user ID)
-- Log when the change was made
-- Immutable audit log (cannot be deleted)
-- Change history view in UI
-- GDPR-compliant data retention policies
-
----
-
-### Database Migration Strategy - DONT
-
-**Reason:** Not implementing EF migrations. Current implementation uses `EnsureCreated()` which is sufficient for local development. EF migrations would require:
-- Version-controlled migration scripts
-- CI/CD pipeline integration
-- Staging environment testing
-- Rollback strategy
-- Database backup before migration
-
----
-
-### Document Upload - DONT
-
-**Reason:** Not implementing for this assessment scope. Would require:
-- File upload UI
-- File size validation
-- File type validation
-- Virus scanning integration
-- Cloud storage (Azure Blob Storage, S3)
-- Document versioning
-
----
-
-### Pagination - DONT
-
-**Reason:** Not implementing for this assessment scope. Current dataset is small. Pagination would require:
-- Server-side pagination logic
-- Page size configuration
-- Maximum page size limits
-- Cursor-based pagination for large datasets
-- Caching for frequently accessed data
-
----
-
-### Search & Advanced Filtering - DONT
-
-**Reason:** Not implementing beyond current basic filtering. Advanced search would require:
-- Full-text search with Elasticsearch
-- Saved filter presets
-- Search history
-- Search analytics
-- Relevance scoring
-
----
-
-### Monitoring (Splunk, Dynatrace, Grafana) - DONT
-
-**Reason:** Not implementing for this assessment scope. Would require:
-- Splunk integration for log aggregation
-- Dynatrace for application performance monitoring
-- Grafana for metrics visualization
-- Infrastructure setup and configuration
-- Ongoing maintenance and monitoring
-
----
-
-## Phase 3 Implementation Notes (Document Upload, Pagination, Search)
-
-### Document Upload - DO (Implemented)
-
-**Current Implementation:**
-- File size limits: 10MB per file, 50MB total per claim
-- File type validation (case-insensitive): PDF, JPG, PNG, DOC, DOCX, XLS, XLSX, TXT, ZIP, RAR, TIFF, BMP, GIF
-- Local file storage in `uploads/` folder
-- Only metadata stored in database (file path, size, type, etc.)
-- Upload UI with description and document type selection
-- Document list with download button
-- Image preview for JPG/PNG files
-- Delete functionality
-
-**File Naming Strategy:**
-
-**Current Approach (GUID):**
-```
-Format: {GUID}{file-extension}
-Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890.pdf
-```
-- **Pros:** Guaranteed uniqueness, no risk of conflicts, simple implementation
-- **Cons:** Not human-readable, difficult to identify files by name in the uploads folder
-- **Original filename** is preserved in the database for display purposes
-
-**Alternative 1: Claim Number + Timestamp + Filename**
-```
-Format: {claimnumber}_{timestamp}_{filename}
-Example: CLM-1234567890_2024-12-15-14-30-45_invoice.pdf
-```
-- **Pros:** Organized by claim, human-readable, no risk of overwrites
-- **Cons:** Longer filenames, requires timestamp generation
-- **Use Case:** Better for file system organization and manual inspection
-
-**Alternative 2: Claim Number + Filename**
-```
-Format: {claimnumber}_{filename}
-Example: CLM-1234567890_invoice.pdf
-```
-- **Pros:** Organized by claim, human-readable, simple
-- **Cons:** **Risk of file overwrites** if same claim has multiple files with same name
-- **Mitigation:** Would need duplicate detection or counter suffix (`_1`, `_2`, etc.)
-- **Use Case:** Good for simple use cases where duplicate filenames are rare
-
-**Decision for This Project:**
-Using **GUID approach** because:
-- Guaranteed uniqueness without additional logic
-- No risk of file overwrites
-- Standard practice for file uploads
-- Original filename preserved in database for display
-- Files are typically accessed through the UI, not directly from the file system
-
-**Production Considerations:**
-In production, consider:
-- **Claim Number + Timestamp + Filename** for better organization
-- **Cloud Storage** (Azure Blob Storage, S3) which can handle naming collisions automatically
-- **File metadata** stored in database for indexing and search
-- **File lifecycle management** for cleanup and archiving
-
-**What NOT to Implement:**
-- ❌ Malware scanning
-- ❌ Cloud storage (Azure Blob Storage, S3)
-- ❌ Virus scanning for security
-
-**Production Considerations:**
-In production, the following would be needed:
-- **Cloud Storage**: Migrate from local file system to Azure Blob Storage or AWS S3 for scalability and redundancy
-- **Malware Scanning**: Integrate with virus scanning services (e.g., Microsoft Defender for Cloud, ClamAV) before storing files
-- **CDN Integration**: Use CDN for faster file delivery
-- **File Encryption**: Encrypt files at rest and in transit
-- **Access Control**: Implement proper file access controls based on user roles
-- **Backup Strategy**: Implement automated backup and disaster recovery for uploaded files
-- **File Lifecycle Management**: Implement automatic cleanup of old/unused files
-
----
-
-### Pagination - DO (Implemented)
-
-**Current Implementation:**
-- Page-based pagination (skip/take)
-- Default page size: 25 claims per page
-- Page size options: 10, 25, 50, 100
-- Server-side filtering to reduce result set
-- Traditional pagination with page numbers (1, 2, 3...)
-- 100 sample claims added to demonstrate pagination
-
-**What NOT to Implement:**
-- ❌ Infinite scroll
-- ❌ Caching (as of now)
-
-**Production Considerations:**
-In production, the following would be needed:
-- **Caching**: Implement Redis caching for frequently accessed data to reduce database load
-- **Cursor-based Pagination**: For very large datasets (millions of records), consider cursor-based pagination for better performance
-- **Database Indexing**: Ensure proper indexes on frequently queried fields (status, assignedTo, created_at)
-- **Query Optimization**: Use database-specific optimizations (e.g., SQL Server's OFFSET FETCH for large offsets)
-- **Load Testing**: Perform load testing to determine optimal page size for the workload
-- **Analytics**: Track pagination usage patterns to optimize default page size
-
----
-
-### Search & Advanced Filtering - DO (Implemented)
-
-**Current Implementation:**
-- Basic filtering with single-select status dropdown
-- Assigned to text input filter
-- Filter and Clear buttons
-
-**What NOT to Implement:**
-- ❌ Elasticsearch for advanced search capabilities
-
-**Production Considerations:**
-In production, the following would be needed:
-- **Elasticsearch Integration**: For large datasets, migrate to Elasticsearch for full-text search with better performance
-- **Search Analytics**: Track search patterns to improve relevance
-- **Saved Filters Persistence**: Allow users to save custom filters and persist them in the database
-- **Advanced Search Syntax**: Support operators like AND, OR, NOT, wildcards
-- **Search Suggestions**: Implement autocomplete/typeahead for search terms
-- **Search Performance**: Implement search result caching with TTL
-- **Faceted Search**: Add more facets (e.g., by policy type, market, loss amount ranges)
-
----
-
-### Column Filtering Approach
-
-**Current Implementation:**
-- Hardcoded filters for Status, Assigned To, Policy, and Type
-- Fixed set of filter options with type-safe parameters
-- Simple LINQ queries with compile-time validation
-
-**Why Hardcoded Filtering is Appropriate for This Project:**
-
-| Aspect | Hardcoded Filtering | Dynamic Column Filtering |
-|--------|-------------------|------------------------|
-| **Complexity** | Simple, easy to understand | Complex, requires dynamic query building |
-| **Type Safety** | Compile-time checking | Runtime errors possible |
-| **Performance** | No reflection overhead | Additional overhead for dynamic queries |
-| **Maintainability** | Easier to debug and maintain | More code to maintain |
-| **Flexibility** | Fixed columns | User-configurable columns |
-
-**When to Use Dynamic Column Filtering:**
-- User-configurable table schemas
-- Dozens or hundreds of columns
-- Runtime column selection
-- Admin panels with dynamic views
-
-**For This Assessment:**
-Hardcoded filtering is the right choice because:
-- Fixed schema with a known set of columns
-- Sufficient for the current requirements
-- Demonstrates clean, maintainable code
-- No unnecessary complexity
-
----
-
-
-
-## Notes for Walkthrough
-
-When discussing edge cases during the walkthrough:
-
-1. **Acknowledge the limitation**: "I didn't implement X because..."
-2. **Explain the trade-off**: "Given the 2-3 hour time constraint, I prioritized..."
-3. **Show production awareness**: "In production, I would implement..."
-4. **Demonstrate good judgment**: "This is a reasonable trade-off because..."
-5. **Be prepared for follow-up**: "If the panel asks about Y, I would say..."
-
-**Key phrase:** "This demonstrates that I understand real-world concerns and made intentional trade-offs based on the assessment scope, not oversights."

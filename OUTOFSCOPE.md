@@ -73,6 +73,87 @@ public async Task<ActionResult<IEnumerable<ClaimDto>>> GetClaims()
 
 ---
 
+## Policy Management RBAC
+
+**Current State (Demo Only):**
+- Full CRUD access to policies for all users
+- Claims adjusters can create, edit, and delete policies
+- No role-based restrictions on policy operations
+
+**Production Requirements:**
+In a production environment, policy management should be restricted based on user roles:
+
+- **Claims Adjusters**: View-only access to policies
+  - Can view policy details (coverage limits, terms, status)
+  - Cannot create, edit, or delete policies
+  - Reference policies when processing claims
+  
+- **Underwriters**: Full policy management
+  - Can create new policies
+  - Can edit policy terms and coverage
+  - Can deactivate/delete policies
+  - Manage policy lifecycle
+  
+- **Policy Administrators**: Full policy management with audit
+  - All underwriter permissions
+  - Can approve policy changes
+  - Audit trail for all policy modifications
+  
+- **Compliance Officers**: Read-only audit access
+  - View policy change history
+  - Cannot modify policies
+
+**Production Code Example:**
+```csharp
+// Policy creation - Underwriter or Admin only
+[HttpPost]
+[Authorize(Roles = "Underwriter,Admin")]
+public async Task<ActionResult<PolicyDto>> CreatePolicy(CreatePolicyDto createDto)
+{
+    // Create policy logic
+}
+
+// Policy update - Underwriter or Admin only
+[HttpPut("{id}")]
+[Authorize(Roles = "Underwriter,Admin")]
+public async Task<IActionResult> UpdatePolicy(int id, UpdatePolicyDto updateDto)
+{
+    // Update policy logic
+    // Log all changes to audit trail
+}
+
+// Policy delete - Admin only
+[HttpDelete("{id}")]
+[Authorize(Roles = "Admin")]
+public async Task<IActionResult> DeletePolicy(int id)
+{
+    // Delete policy logic
+}
+
+// Policy view - All authenticated users
+[HttpGet("{id}")]
+[Authorize]
+public async Task<ActionResult<PolicyDto>> GetPolicy(int id)
+{
+    // View policy logic
+}
+```
+
+**Business Justification:**
+- Policies are legal contracts between insurer and policyholder
+- Unauthorized policy changes could lead to fraud or compliance violations
+- Policy modifications require documented business justification
+- Regulatory requirements mandate proper approval workflows
+- Audit trail is essential for compliance and dispute resolution
+
+**Why Out of Scope:**
+- This is a demo/assessment demonstrating full CRUD capabilities
+- RBAC implementation would require user management system
+- Role-based UI changes add complexity beyond assessment scope
+- Current implementation demonstrates all CRUD operations for assessment evaluation
+
+---
+
 ## Concurrent Edits (Optimistic Locking)
 
 **Current State:**
